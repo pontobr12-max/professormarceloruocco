@@ -44,6 +44,8 @@ h1{margin:0;font-size:clamp(26px,5vw,48px);letter-spacing:.14em;font-weight:700;
 .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--glow);box-shadow:0 0 24px rgba(31,182,255,.45);outline:none}
 .card h3{margin:0 0 6px;font-size:21px;color:#fff;letter-spacing:.05em}
 .card p{margin:0 0 14px;color:var(--mute);font-size:16px}
+.destaque{padding:24px 26px;border-color:var(--glow);box-shadow:0 0 18px rgba(31,182,255,.3)}
+.destaque h3{font-size:26px}
 .tag{font-size:13px;letter-spacing:.12em;border:1px solid var(--warn);color:var(--warn);padding:1px 10px}
 .tag.on{border-color:#3dffb0;color:#3dffb0}
 .ico{width:44px;height:44px;margin-bottom:10px;color:var(--glow)}
@@ -112,9 +114,9 @@ a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
       <h2>Mapa de projetos</h2>
       <svg viewBox="0 0 220 150" fill="none" stroke="#1fb6ff" stroke-width="1.5">
         <path d="M110 15 L190 45 L170 110 L110 135 L45 100 L35 50Z" fill="rgba(31,182,255,.12)"/>
-        <path d="M110 15 L110 75 L190 45M110 75 L170 110M110 75 L45 100M110 75 L35 50" opacity=".6"/>
-        <g fill="#7fe3ff" stroke="none"><circle cx="110" cy="15" r="4"/><circle cx="190" cy="45" r="4"/><circle cx="170" cy="110" r="4"/><circle cx="45" cy="100" r="4"/><circle cx="35" cy="50" r="4"/><circle cx="110" cy="75" r="6"/></g>
-        <g fill="#e6f6ff" stroke="none" font-size="9" font-family="sans-serif"><text x="116" y="22">Jogo</text><text x="150" y="38">Gibis</text><text x="128" y="124">Filmes</text><text x="12" y="116">YouTube</text><text x="4" y="44">CV</text></g>
+        <path d="M110 15 L110 75 L190 45M110 75 L170 110M110 75 L45 100M110 75 L35 50M110 75 L110 135" opacity=".6"/>
+        <g fill="#7fe3ff" stroke="none"><circle cx="110" cy="15" r="4"/><circle cx="190" cy="45" r="4"/><circle cx="170" cy="110" r="4"/><circle cx="45" cy="100" r="4"/><circle cx="35" cy="50" r="4"/><circle cx="110" cy="135" r="4"/><circle cx="110" cy="75" r="6"/></g>
+        <g fill="#e6f6ff" stroke="none" font-size="9" font-family="sans-serif"><text x="116" y="22">Jogo</text><text x="150" y="38">Gibis</text><text x="128" y="124">Filmes</text><text x="12" y="116">YouTube</text><text x="4" y="44">CV</text><text x="84" y="148">Gazeta</text></g>
       </svg>
     </aside>
   </section>
@@ -133,12 +135,12 @@ a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
         <p>MocoCity: explore o centro histórico de Mococa e o rio, criado pelo professor Marcelo.</p>
         <span class="tag on">JOGAR</span>
       </a>
-      <a class="card" href="gazeta-da-dulce.html">
+      <div class="card">
         <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="5" width="32" height="38" rx="2"/><path d="M8 20h32M24 5v15M14 30h8M28 30h8M14 36h20"/></svg>
         <h3>Gibis</h3>
-        <p>Gazeta da Dulce, edição nº 1: histórias em quadrinhos criadas pelo professor Marcelo.</p>
-        <span class="tag on">LER</span>
-      </a>
+        <p>Histórias em quadrinhos criadas pelo professor Marcelo.</p>
+        <span class="tag">EM BREVE</span>
+      </div>
       <a class="card" href="https://youtu.be/s9dQPBmhRiM" target="_blank" rel="noopener">
         <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="9" width="38" height="30" rx="2"/><path d="M13 9v30M35 9v30M5 18h8M5 30h8M35 18h8M35 30h8"/></svg>
         <h3>Filmes</h3>
@@ -160,9 +162,19 @@ a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
     </div>
   </section>
 
+  <section class="sec" id="gazeta">
+    <h2>GAZETA DA DULCE</h2>
+    <a class="card destaque" href="gazeta-da-dulce.html">
+      <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 10h30v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><path d="M36 18h6v20a4 4 0 0 1-8 0"/><path d="M11 16h20M11 22h9M11 28h9M11 34h9M23 22h8v12h-8z"/></svg>
+      <h3>Gazeta da Dulce · Edição nº 1</h3>
+      <p>O jornal da Dulce, criado pelo professor Marcelo. Leia a primeira edição completa.</p>
+      <span class="tag on">LER A EDIÇÃO</span>
+    </a>
+  </section>
+
   <div class="status">
     <div><small>STATUS DO SITE</small><strong>Em construção</strong></div>
-    <div><small>PROJETOS</small><strong>5 áreas</strong></div>
+    <div><small>PROJETOS</small><strong>6 áreas</strong></div>
     <div><small>PRÓXIMOS PASSOS</small><strong>Novas seções em breve</strong></div>
   </div>
   <footer>© Prof. Marcelo Ruoco · Mococa, SP</footer>
