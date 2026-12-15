@@ -50,6 +50,10 @@ h1{margin:0;font-size:clamp(26px,5vw,48px);letter-spacing:.14em;font-weight:700;
 .tag.on{border-color:#3dffb0;color:#3dffb0}
 .aviso-pc{display:block;margin:0 0 14px;padding:10px 12px;background:#ffcc00;color:#1a1200;border:2px solid #fff3b0;font-weight:800;font-size:16px;line-height:1.35;letter-spacing:.02em;box-shadow:0 0 16px rgba(255,204,0,.55)}
 .aviso-pc small{display:block;font-weight:700;font-size:14px;color:#7a0000}
+.jogo-col{display:flex;flex-direction:column;gap:10px}
+.apostila-btn{display:block;text-decoration:none;text-align:center;padding:12px 14px;background:linear-gradient(90deg,#ff3d7f,#ff9f1c);color:#fff;font-weight:800;font-size:17px;letter-spacing:.04em;border:2px solid #ffe0ef;box-shadow:0 0 16px rgba(255,61,127,.5);transition:transform .2s}
+.apostila-btn:hover,.apostila-btn:focus-visible{transform:translateY(-2px);outline:none}
+.apostila-btn small{display:block;font-weight:600;font-size:13px;letter-spacing:0;opacity:.95}
 .ico{width:44px;height:44px;margin-bottom:10px;color:var(--glow)}
 .status{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border:1px solid var(--line);background:var(--panel)}
 .status div{padding:14px 18px;border-right:1px solid rgba(31,182,255,.3)}
@@ -131,13 +135,16 @@ a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
   <section class="sec" id="projetos">
     <h2>PROJETOS</h2>
     <div class="grid">
-      <a class="card" href="mococity.html">
-        <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="14" width="40" height="22" rx="10"/><path d="M14 21v8M10 25h8"/><circle cx="32" cy="22" r="2"/><circle cx="37" cy="27" r="2"/></svg>
-        <h3>Jogo de mundo aberto</h3>
-        <p>MocoCity: explore o centro histórico de Mococa e o rio, criado pelo professor Marcelo.</p>
-        <span class="aviso-pc">💻 Jogo para NOTEBOOK e COMPUTADOR<small>📵 Não roda no celular nem no tablet</small></span>
-        <span class="tag on">JOGAR</span>
-      </a>
+      <div class="jogo-col">
+        <a class="card" href="mococity.html">
+          <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="14" width="40" height="22" rx="10"/><path d="M14 21v8M10 25h8"/><circle cx="32" cy="22" r="2"/><circle cx="37" cy="27" r="2"/></svg>
+          <h3>Jogo de mundo aberto</h3>
+          <p>MocoCity: explore o centro histórico de Mococa e o rio, criado pelo professor Marcelo.</p>
+          <span class="aviso-pc">💻 Jogo para NOTEBOOK e COMPUTADOR<small>📵 Não roda no celular nem no tablet</small></span>
+          <span class="tag on">JOGAR</span>
+        </a>
+        <a class="apostila-btn" href="Apostila_MocoCity.pdf" target="_blank" rel="noopener">📘 APOSTILA DO JOGO (PDF)<small>Botões, lugares, cassino, regras dos jogos e dicas</small></a>
+      </div>
       <a class="card" href="gibis.html">
         <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="5" width="32" height="38" rx="2"/><path d="M8 20h32M24 5v15M14 30h8M28 30h8M14 36h20"/></svg>
         <h3>Gibis</h3>
