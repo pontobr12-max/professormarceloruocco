@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gibis — Professor Marcelo Ruocco</title>
+<style>
+:root{--bg:#030a14;--panel:rgba(6,20,36,.82);--line:#1fb6ff;--glow:#7fe3ff;--text:#e6f6ff;--mute:#7fa8c2;--warn:#ffb020;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,#0a2a48 0,var(--bg) 62%) fixed;color:var(--text);font:16px/1.5 "Rajdhani","Segoe UI",system-ui,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(0deg,rgba(31,182,255,.04) 0 1px,transparent 1px 4px);pointer-events:none}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 18px 48px;position:relative}
+a.voltar{color:var(--glow);text-decoration:none;letter-spacing:.08em;font-size:15px}
+a.voltar:hover{text-decoration:underline}
+h1{font-size:clamp(26px,5vw,38px);letter-spacing:.14em;color:#fff;text-shadow:0 0 14px rgba(31,182,255,.7);margin:18px 0 4px}
+.sub{color:var(--mute);margin:0 0 26px;letter-spacing:.05em}
+.hq{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:26px;border:1px solid rgba(31,182,255,.55);background:var(--panel);padding:22px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:0 0 18px rgba(31,182,255,.25)}
+.hq img{width:100%;height:auto;display:block;border:1px solid rgba(127,227,255,.5);box-shadow:0 8px 26px rgba(0,0,0,.6)}
+.hq h2{margin:0 0 4px;font-size:28px;color:#fff;letter-spacing:.05em}
+.autor{color:var(--glow);margin:0 0 14px;letter-spacing:.06em}
+.hq p{color:var(--text);margin:0 0 12px}
+.hq .nota{color:var(--mute);font-size:14px}
+.bts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.bt{display:inline-block;text-decoration:none;font-weight:700;letter-spacing:.1em;padding:10px 18px;border:1px solid #3dffb0;color:#3dffb0;background:rgba(61,255,176,.08)}
+.bt:hover,.bt:focus-visible{background:rgba(61,255,176,.2);outline:none}
+.bt.sec{border-color:var(--glow);color:var(--glow);background:rgba(127,227,255,.08)}
+footer{margin-top:30px;text-align:center;color:var(--mute);font-size:14px;letter-spacing:.08em}
+@media (max-width:700px){.hq{grid-template-columns:1fr}.hq img{max-width:320px;margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="voltar" href="index.html#projetos">← Voltar ao site</a>
+  <h1>GIBIS</h1>
+  <p class="sub">Histórias em quadrinhos criadas pelo Professor Marcelo Ruocco</p>
+
+  <article class="hq">
+    <a href="o-relogio-de-ouro-hq.pdf" target="_blank" rel="noopener"><img src="capa-o-relogio-de-ouro.jpg" alt="Capa do gibi O Relógio de Ouro, adaptação do conto de Machado de Assis" width="579" height="819"></a>
+    <div>
+      <h2>O Relógio de Ouro</h2>
+      <p class="autor">Um conto de Machado de Assis · adaptação em quadrinhos</p>
+      <p>Rio de Janeiro, século XIX. Um relógio de ouro aparece sobre a mesa e ninguém sabe de onde veio. Luís Negreiros, que adora decifrar charadas nos jornais, não suporta essa em casa — e Clarinha, sua esposa, se cala.</p>
+      <p>No final, páginas com perguntas para leitura, debate e produção de texto em sala de aula.</p>
+      <p class="nota">Conto publicado no Jornal das Famílias, 1873 (domínio público). Adaptação e direção de arte: Prof. Marcelo Ruocco. Ilustrações criadas com IA. 18 páginas, PDF.</p>
+      <div class="bts">
+        <a class="bt" href="o-relogio-de-ouro-hq.pdf" target="_blank" rel="noopener">LER O GIBI</a>
+        <a class="bt sec" href="o-relogio-de-ouro-hq.pdf" download="O Relogio de Ouro - HQ.pdf">BAIXAR PDF</a>
+      </div>
+    </div>
+  </article>
+
+  <footer>© Professor Marcelo Ruocco · Mococa, SP</footer>
+</div>
+</body>
+</html>
