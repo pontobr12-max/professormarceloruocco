@@ -5293,8 +5293,8 @@ function updateHUD() {
   const mode = driving ? 'car' : 'foot';
   if (mode !== lastHelpMode) {
     helpEl.innerHTML = driving
-      ? '<b>W/S</b> acelerar / ré · <b>A/D</b> direção<br><b>Espaço</b> freio de mão · <b>Q</b> buzina · <b>F</b> sair<br><b>K</b> rádio · <b>M</b> som · <b>J</b> GPS · <b>Z</b> mapa · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)'
-      : '<b>WASD</b> mover · <b>Shift</b> correr · <b>Espaço</b> pular<br><b>F</b> entrar no carro · <b>E</b> falar / lojas<br><b>M</b> som · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)';
+      ? '<b>W/S</b> acelerar / ré · <b>A/D</b> direção<br><b>Espaço</b> freio de mão · <b>Q</b> buzina · <b>F</b> sair<br><b>K</b> rádio · <b>M</b> som · <b>J</b> GPS · <b>Z</b> mapa · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)<br><b>I</b> casos da Delegacia'
+      : '<b>WASD</b> mover · <b>Shift</b> correr · <b>Espaço</b> pular<br><b>F</b> entrar no carro · <b>E</b> falar / lojas<br><b>M</b> som · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)<br><b>I</b> casos da Delegacia';
     lastHelpMode = mode;
   }
 
@@ -8064,7 +8064,7 @@ function liteStep() {   // resolução já no mínimo e ainda pesado: 1) tira o 
   else if (LITE <= 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } LITE = 2; }
 }
 function adaptRes(d) { if (document.hidden || d > 0.5) return; arT += d; if (++arN < 40) return; const avg = arT / arN; arT = arN = 0; let n2c = 0; for (const p of peds) if (p.g.userData.v2 && !p.g.userData.lod && p.g.visible) n2c++;
-  fpsEl.textContent = 'v25-blender · NPC novos perto: ' + n2c + (N2_ON ? '' : ' (desligado)') + ' · ' + Math.round(1 / avg) + ' fps · res ' + Math.round(PR * 100 / PRMAX) + '%' + (LITE ? ' · modo leve ' + LITE : ''); if (avg > 0.024 && PR > 0.6) setPR(Math.max(0.6, PR * 0.9)); else if (avg < 0.0175 && PR < PRMAX) setPR(Math.min(PRMAX, PR * 1.1));
+  fpsEl.textContent = 'v26-casos · NPC novos perto: ' + n2c + (N2_ON ? '' : ' (desligado)') + ' · ' + Math.round(1 / avg) + ' fps · res ' + Math.round(PR * 100 / PRMAX) + '%' + (LITE ? ' · modo leve ' + LITE : ''); if (avg > 0.024 && PR > 0.6) setPR(Math.max(0.6, PR * 0.9)); else if (avg < 0.0175 && PR < PRMAX) setPR(Math.min(PRMAX, PR * 1.1));
   if (avg > 0.03 && PR <= 0.62) liteStep(); }
 function frame() {
   const rdt = clock.getDelta(), dt = Math.min(rdt, 0.05);
@@ -8122,6 +8122,300 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v3.setFromMatrixPosition(m4); if (nearRoad(v3.x, v3.z) || coastF(v3.x, v3.z) > 640 || rects.some((r) => v3.x > r[0] && v3.x < r[1] && v3.z > r[2] && v3.z < r[3])) { m4.elements[0] = m4.elements[5] = m4.elements[10] = 0.001; o.setMatrixAt(i, m4); ch = true; } }
     if (ch) o.instanceMatrix.needsUpdate = true;
   });
+}
+
+// ===== CASOS DA DELEGACIA: Caderno do Detetive + perseguição =====
+{
+  const CJ = {"jogo": "Moco City", "versao": 1, "regras": {"classes": ["otima", "duvida", "irrelevante"], "intencoes": ["perguntar", "acolher", "pressionar", "confrontar", "negociar"], "mentor_por_caso": 1, "acusacoes_por_caso": 1, "multa_derrota": 5000, "bonus_acusacao_solida": 0.2, "minimo_otimas_solida": 3, "vitoria_parcial": 0.5, "liberacao": "sequencial_na_delegacia", "perseguicao": {"gatilho": "acusacao_correta", "local_inicio": "frente_do_banco", "espera_segundos": 120, "fuga": "o culpado sai de carro apos a espera", "objetivo": "o jogador fecha o carro do culpado ate a policia cercar", "tempo_policia_base_s": 40, "tempo_policia_por_nivel_s": 8, "fuga_max": 100, "fama_bonus_captura": 5, "escape": {"efeito": "gratificacao_reduzida", "fator": 0.5}}}, "casos": [{"id": 1, "titulo": "O Cão Campeão Sumiu", "emoji": "🐕", "cor": "#ff9f1c", "nivel": 1, "local": "Praça Central", "resumo": "Duque, favorito do concurso, desapareceu na véspera.", "mentores": ["policial", "psicologo"], "suspeitos": ["👨 Sr. Ademir|dono", "👩‍🦰 Carla|adestradora rival", "🍺 Zé do Bar|vizinho irritado", "📦 Marquinhos|entregador", "👵 Dona Lourdes|vizinha"], "culpado": "Carla", "motivo": "Eliminar a concorrência no concurso", "metodo": "Atraiu o cão com petisco pelo portão dos fundos", "pistas": {"otima": ["Pacote de petisco caro na lixeira dos fundos", "Marquinhos viu Carla na rua às 6h"], "duvida": ["Zé do Bar ameaçou o cão (tem álibi)"], "irrelevante": ["Briga de Ademir com a prefeitura"]}, "radio": {"hora": "manhã", "texto": "Cão dourado visto perto do sítio São Jorge."}, "grana": 1000, "fama": 5, "perda": 10, "fuga": {"veiculo": "🚗 Hatch rosa", "velocidade": 1.5, "tempo_policia_s": 48}}, {"id": 2, "titulo": "O Caixa da Padaria", "emoji": "🥖", "cor": "#f4a261", "nivel": 1, "local": "Padaria Pão Dourado", "resumo": "R$ 4.800 sumiram sem arrombamento.", "mentores": ["policial", "advogado"], "suspeitos": ["👨‍🍳 Seu Raul|dono", "💁‍♀️ Bianca|caixa", "🧑‍🍳 Tiago|padeiro", "📊 Dona Neide|contadora", "🚚 Edson|fornecedor"], "culpado": "Tiago", "motivo": "Dívida de jogo com agiota", "metodo": "Copiou a chave e entrou antes de abrir", "pistas": {"otima": ["Chaveiro fez cópia no nome de Tiago", "Câmera do vizinho: entrada às 4h50"], "duvida": ["Bianca fechou o caixa com R$ 300 de diferença"], "irrelevante": ["Raul é pão-duro"]}, "radio": {"hora": "tarde", "texto": "Homem sem camisa saiu da padaria de madrugada."}, "grana": 1500, "fama": 6, "perda": 12, "fuga": {"veiculo": "🚙 Fusca azul", "velocidade": 1.5, "tempo_policia_s": 48}}, {"id": 3, "titulo": "O Sino Mudo da Matriz", "emoji": "🔔", "cor": "#e9c46a", "nivel": 2, "local": "Igreja Matriz", "resumo": "O badalo sumiu na véspera da festa do padroeiro.", "mentores": ["padre", "prefeito"], "suspeitos": ["⛪ Padre João|pároco", "🧹 Osvaldo|sacristão", "🎪 Dona Cida|festa", "🎩 Sr. Humberto|vereador", "🧒 Lucas|coroinha"], "culpado": "Sr. Humberto", "motivo": "Liberar a praça para evento do empreiteiro", "metodo": "Usou a chave do campanário de uma vistoria", "pistas": {"otima": ["Protocolo da vistoria assinado por Humberto", "Graxa do sino no paletó dele"], "duvida": ["Lucas viu uma sombra (era o gato)"], "irrelevante": ["Cardápio da festa"]}, "radio": {"hora": "noite", "texto": "Vereador defende nova agenda para a Praça Central."}, "grana": 2000, "fama": 7, "perda": 14, "fuga": {"veiculo": "🚘 Sedan preto", "velocidade": 2.0, "tempo_policia_s": 56}}, {"id": 4, "titulo": "Fogo no Armazém de Café", "emoji": "🔥", "cor": "#e63946", "nivel": 2, "local": "Armazém da Dona Marta", "resumo": "Incêndio em plena safra com origem suspeita.", "mentores": ["policial", "promotor"], "suspeitos": ["👩‍🌾 Dona Marta|dona", "👔 Cláudio|gerente", "💂 Nilton|vigia", "🧑‍💼 Vera|concorrente", "😠 Jaime|ex-funcionário"], "culpado": "Cláudio", "motivo": "Esconder desvio de estoque", "metodo": "Dispensou o vigia e sabotou a fiação", "pistas": {"otima": ["Planilha de estoque adulterada", "Fio da máquina trocado na véspera"], "duvida": ["Jaime ameaçou o armazém (estava numa festa)"], "irrelevante": ["Disputa de preços com Vera"]}, "radio": {"hora": "manhã", "texto": "Preço do café despenca; produtores temem prejuízo."}, "grana": 2500, "fama": 8, "perda": 16, "fuga": {"veiculo": "🛻 Picape branca", "velocidade": 2.0, "tempo_policia_s": 56}}, {"id": 5, "titulo": "A Carta Anônima", "emoji": "✉️", "cor": "#8d99ae", "nivel": 2, "local": "Prefeitura", "resumo": "Carta acusa o prefeito de desviar verba da escola.", "mentores": ["prefeito", "juiz", "advogado"], "suspeitos": ["👩‍🏫 Márcia|professora", "🧑‍💼 Dr. Fábio|sec. de obras", "📰 Renato|jornalista", "🏫 Dona Glória|diretora", "⛪ Padre João|pároco"], "culpado": "Dr. Fábio", "motivo": "Jogar a culpa do seu desvio no prefeito", "metodo": "Imprimiu a carta na secretaria", "pistas": {"otima": ["Carta impressa na impressora da secretaria", "Recibo de obra duplicado com a assinatura dele"], "duvida": ["Márcia criticou a obra em público"], "irrelevante": ["Boato inventado sobre o prefeito"]}, "radio": {"hora": "tarde", "texto": "Carta foi escrita por alguém \"de dentro\"."}, "grana": 3000, "fama": 8, "perda": 16, "fuga": {"veiculo": "🚙 SUV prata", "velocidade": 2.0, "tempo_policia_s": 56}}, {"id": 6, "titulo": "Fuga na Rodovia", "emoji": "🚗", "cor": "#457b9d", "nivel": 3, "local": "Rodovia SP-344", "resumo": "Ciclista atropelado; o motorista fugiu.", "mentores": ["policial", "psicologo", "promotor"], "suspeitos": ["🚛 Rogério|caminhoneiro", "💉 Sílvia|enfermeira", "🩺 Dr. Aurélio|médico", "🏍️ Pedro|motoboy", "🎓 Ana|estudante"], "culpado": "Dr. Aurélio", "motivo": "Dirigia embriagado e temia perder o CRM", "metodo": "Escondeu o carro na oficina e fez falso boletim de furto", "pistas": {"otima": ["Tinta do carro na roupa do ciclista", "Boletim de furto feito às 3h, depois do atropelamento"], "duvida": ["Pedro viu um carro prata (há muitos)"], "irrelevante": ["Radar quebrado há meses"]}, "radio": {"hora": "noite", "texto": "Oficina da saída da cidade anuncia pintura promocional."}, "grana": 3500, "fama": 9, "perda": 18, "fuga": {"veiculo": "🚘 Sedan cinza", "velocidade": 2.5, "tempo_policia_s": 64}}, {"id": 7, "titulo": "O Testamento de Dona Eulália", "emoji": "📜", "cor": "#9b5de5", "nivel": 3, "local": "Cartório e casarão", "resumo": "Testamento novo deserda os filhos.", "mentores": ["juiz", "advogado", "psicologo", "padre"], "suspeitos": ["🧑‍⚕️ Rita|cuidadora", "👨 Carlos|filho", "👩 Helena|filha", "🖋️ Dr. Paulo|tabelião", "⛪ Padre João|pároco"], "culpado": "Dr. Paulo", "motivo": "Falsificou a pedido de Carlos por parte da herança", "metodo": "Copiou assinaturas antigas fora do cartório", "pistas": {"otima": ["Assinatura sem o tremor das recentes", "Transferência de R$ 30 mil dele para Carlos"], "duvida": ["Rita é beneficiária (inocente)"], "irrelevante": ["Os gatos da Dona Eulália"]}, "radio": {"hora": "manhã", "texto": "Cartórios sob nova fiscalização."}, "grana": 4000, "fama": 10, "perda": 20, "fuga": {"veiculo": "🚘 Sedan vinho", "velocidade": 2.5, "tempo_policia_s": 64}}, {"id": 8, "titulo": "Jantar Beneficente", "emoji": "🍷", "cor": "#b5179e", "nivel": 3, "local": "Clube de Leões", "resumo": "O presidente do clube morre envenenado.", "mentores": ["policial", "psicologo", "promotor"], "suspeitos": ["🖤 Dona Beatriz|viúva", "💰 Sérgio|tesoureiro", "👨‍🍳 Chef Marcelo|cozinha", "🍽️ Fabiana|garçonete", "🩺 Dr. Otávio|médico"], "culpado": "Sérgio", "motivo": "A vítima descobriu seus desvios", "metodo": "Veneno de formicida na taça exclusiva do presidente", "pistas": {"otima": ["Sérgio trocou as taças de lugar", "Extrato de desvios reunido pela vítima"], "duvida": ["Beatriz tinha seguro de vida"], "irrelevante": ["Sabor do jantar"]}, "radio": {"hora": "tarde", "texto": "Doações do Clube ainda não foram prestadas."}, "grana": 4500, "fama": 10, "perda": 20, "fuga": {"veiculo": "🏎️ Cupê vermelho", "velocidade": 2.5, "tempo_policia_s": 64}}, {"id": 9, "titulo": "A Merenda que Sumiu", "emoji": "🍲", "cor": "#2a9d8f", "nivel": 4, "local": "Escolas municipais", "resumo": "Três escolas ficam sem comida.", "mentores": ["prefeito", "promotor", "juiz"], "suspeitos": ["👩‍🍳 Dona Sônia|cozinheira", "📋 Gilberto|logística", "🚚 Sr. Wellington|fornecedor", "🏛️ Vereadora Cássia|câmara", "🏫 Dalva|diretora"], "culpado": "Gilberto", "motivo": "Revender a comida a mercado de outra cidade", "metodo": "Entregas fantasmas e caminhões da prefeitura", "pistas": {"otima": ["Notas fiscais com número repetido", "GPS do caminhão no mercado"], "duvida": ["Dona Sônia levou sobras para casa"], "irrelevante": ["Greve antiga"]}, "radio": {"hora": "manhã e noite", "texto": "Dois recados diferentes sobre cargas na estrada."}, "grana": 5000, "fama": 12, "perda": 24, "fuga": {"veiculo": "🛻 Caminhonete da prefeitura", "velocidade": 3.0, "tempo_policia_s": 72}}, {"id": 10, "titulo": "Sequestro Relâmpago", "emoji": "💼", "cor": "#06d6a0", "nivel": 4, "local": "Banco Central de Moco", "resumo": "Empresário rendido ao sair do banco; levaram R$ 80 mil.", "mentores": ["policial", "psicologo", "advogado"], "suspeitos": ["🤵 Leandro|vítima", "🚘 Júnior|motorista", "📎 Cris|secretária", "🏦 Edvaldo|gerente", "🕴️ Tonho|ex-sócio"], "culpado": "Edvaldo", "motivo": "Vendia a agenda de saques a uma quadrilha", "metodo": "Avisou o bando sobre valor e rota", "pistas": {"otima": ["Acesso ao sistema às 9h", "Cris o viu ao telefone com número desconhecido"], "duvida": ["Tonho tem dívida com Leandro"], "irrelevante": ["Câmera da calçada quebrada"]}, "radio": {"hora": "noite", "texto": "Quadrilha de saque ronda a região, diz polícia."}, "grana": 6000, "fama": 12, "perda": 24, "fuga": {"veiculo": "🚙 SUV preto blindado", "velocidade": 3.0, "tempo_policia_s": 72}}, {"id": 11, "titulo": "O Juiz Ameaçado", "emoji": "⚖️", "cor": "#3a86ff", "nivel": 5, "local": "Fórum e Delegacia", "resumo": "Juiz recebe ameaças antes de um julgamento decisivo.", "mentores": ["juiz", "promotor", "advogado", "policial"], "suspeitos": ["🧑‍⚖️ Dr. Heitor|advogado", "👩‍💼 Sra. Lúcia|ré", "🎖️ Comendador Bento|empresário", "⌨️ Sandra|escrivã", "🚔 Delegado Moraes|delegado"], "culpado": "Delegado Moraes", "motivo": "Fraudava provas e queria afastar o juiz", "metodo": "Simulou ameaças com telefone da própria delegacia", "pistas": {"otima": ["Telefone pertence ao estoque da delegacia", "Laudo adulterado"], "duvida": ["Bento prometeu \"ensinar uma lição\""], "irrelevante": ["Apelidos entre juiz e advogado"]}, "radio": {"hora": "manhã", "texto": "Mudanças na delegacia podem acontecer."}, "grana": 7000, "fama": 15, "perda": 30, "fuga": {"veiculo": "🚓 Viatura descaracterizada", "velocidade": 3.5, "tempo_policia_s": 80}}, {"id": 12, "titulo": "A Voz da Rádio", "emoji": "🎙️", "cor": "#ff006e", "nivel": 5, "local": "Rádio Moco City FM", "resumo": "O locutor Zeca sumiu ao vivo. Quem vendia as pistas?", "mentores": ["policial", "promotor", "advogado", "juiz", "psicologo", "padre", "prefeito"], "suspeitos": ["🎧 Zeca|locutor", "📻 Dona Glória|dona da rádio", "🎩 Humberto|caso 3", "💼 Dr. Fábio|caso 5", "🧑‍🌾 Cláudio|caso 4"], "culpado": "Dona Glória", "motivo": "Vendia pistas e controlava quem seria acusado", "metodo": "Trancou Zeca e pôs gravações no ar", "pistas": {"otima": ["Falha de edição repetida no jingle", "Livro-caixa com pagamentos dos vilões"], "duvida": ["Humberto quer vingança (usa tornozeleira)"], "irrelevante": ["Prêmio da rádio"]}, "radio": {"hora": "todos", "texto": "Cada hora traz um trecho do código de Zeca."}, "grana": 10000, "fama": 20, "perda": 40, "fuga": {"veiculo": "🚐 Van da rádio", "velocidade": 3.5, "tempo_policia_s": 80}}]};
+  const R = CJ.regras, CASOS = CJ.casos, PER = R.perseguicao;
+  const LSK = 'mc_casos_v1';
+  const load = () => { try { return JSON.parse(localStorage.getItem(LSK)) || null; } catch (e) { return null; } };
+  const ST = Object.assign({ feitos: [], fama: 0, ativo: null }, load() || {});
+  const save = () => { try { localStorage.setItem(LSK, JSON.stringify(ST)); } catch (e) { /* sem armazenamento */ } };
+  const INT = { perguntar: '❓ Perguntar', acolher: '🤝 Acolher', pressionar: '😤 Pressionar', confrontar: '⚡ Confrontar', negociar: '💰 Negociar' };
+  const INTS = R.intencoes;
+  const CL = { otima: 'Ótima', duvida: 'Dúvida', irrelevante: 'Irrelevante' };
+  const CLC = { otima: '#1f9d55', duvida: '#e0a100', irrelevante: '#7a8794' };
+  const MENT = { policial: '👮 Policial', psicologo: '🧠 Psicólogo', advogado: '⚖️ Advogado', padre: '⛪ Padre', prefeito: '🎩 Prefeito', promotor: '📜 Promotor', juiz: '🧑‍⚖️ Juiz' };
+  const PERG_MAX = 8;
+  const fmt = (n) => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const sus = (c) => c.suspeitos.map((s) => { const [a, papel] = s.split('|'); const i = a.indexOf(' '); return { ic: a.slice(0, i), nome: a.slice(i + 1), papel }; });
+  const seed = (n) => { let x = n * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; };
+  const proximo = () => CASOS.find((c) => !ST.feitos.includes(c.id)) || null;
+  const caso = (id) => CASOS.find((c) => c.id === id);
+  const pistasDe = (c) => { const r = seed(c.id), L = []; for (const k of R.classes) for (const t of c.pistas[k] || []) L.push({ t, c: k }); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+  const estiloDe = (c, i) => INTS[(c.id * 7 + i * 3) % INTS.length];
+  const motivos = (c) => { const r = seed(c.id + 50), out = [c.motivo], pool = CASOS.filter((o) => o.id !== c.id).map((o) => o.motivo); while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out.sort(() => r() - 0.5); };
+  const periodo = () => { const h = hours % 24; return h >= 6 && h < 12 ? 'manhã' : h >= 12 && h < 18 ? 'tarde' : 'noite'; };
+  const radioHora = (c) => { const h = c.radio.hora; return h === 'todos' || h.split(' e ').includes(periodo()); };
+
+  // ---------- estilos ----------
+  const css = document.createElement('style');
+  css.textContent = `
+#cdOv{position:fixed;inset:0;z-index:60;display:none;background:rgba(8,14,30,.78);font:15px/1.4 system-ui,'Segoe UI',sans-serif;color:#1d1d2b}
+#cdOv .cd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(980px,95vw);height:min(660px,92vh);background:#fffaf0;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#cdOv .hd{padding:14px 20px;color:#fff;display:flex;align-items:center;gap:14px}
+#cdOv .hd h2{margin:0;font:900 24px/1.1 'Segoe UI',system-ui;letter-spacing:.5px}
+#cdOv .hd .x{margin-left:auto;background:rgba(255,255,255,.2);border:0;color:#fff;font:700 14px system-ui;padding:8px 14px;border-radius:9px;cursor:pointer}
+#cdOv .bd{flex:1;overflow:auto;padding:16px 20px}
+#cdOv .stat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#cdOv .stat span{background:#fff;border-radius:10px;padding:6px 12px;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:700}
+#cdOv .lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#cdOv .cc{border-radius:12px;padding:12px;color:#fff;min-height:112px;position:relative}
+#cdOv .cc b{display:block;font-size:16px;margin:4px 0}
+#cdOv .cc.lock{background:#b9b9c3!important;color:#555}
+#cdOv .cc small{opacity:.9}
+#cdOv button.b{border:0;border-radius:9px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;color:#fff;background:#1565c0;margin:3px 4px 3px 0}
+#cdOv button.b:disabled{opacity:.45;cursor:default}
+#cdOv .sec{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 5px rgba(0,0,0,.1)}
+#cdOv .sec h3{margin:0 0 8px;font:900 17px system-ui}
+#cdOv .sp{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eee4cf;flex-wrap:wrap}
+#cdOv .sp:last-child{border:0}
+#cdOv .sp .n{min-width:200px;font-weight:700}
+#cdOv .ib{border:0;border-radius:8px;padding:5px 9px;font:600 13px system-ui;cursor:pointer;background:#e8eefc;color:#173a8a}
+#cdOv .ib:disabled{opacity:.4;cursor:default}
+#cdOv .pi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #e3d8bf;flex-wrap:wrap}
+#cdOv .pi .t{flex:1;min-width:260px}
+#cdOv .cl{border:2px solid #ccc;background:#fff;border-radius:20px;padding:3px 10px;font:700 12px system-ui;cursor:pointer}
+#cdOv .log{background:#1d2333;color:#e8edf7;border-radius:10px;padding:10px 12px;max-height:170px;overflow:auto;font-size:14px}
+#cdOv .log p{margin:0 0 6px}
+#cdOv .ac{display:flex;gap:14px;flex-wrap:wrap}
+#cdOv .ac label{display:block;padding:4px 0;cursor:pointer}
+#cdOv .res{font-size:17px;padding:14px;border-radius:12px;color:#fff}
+#cdHint{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:25;background:linear-gradient(90deg,#0d47a1,#1e88e5);color:#fff;font:800 17px system-ui;padding:10px 20px;border-radius:12px;border:2px solid #ffd54a;display:none;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#cdChase{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:25;min-width:330px;background:rgba(20,10,10,.88);color:#fff;font:700 15px system-ui;padding:10px 16px;border-radius:12px;border:2px solid #ff3b3b;display:none;pointer-events:none;text-align:center}
+#cdChase .bar{height:10px;border-radius:6px;background:#444;margin:5px 0;overflow:hidden}
+#cdChase .bar i{display:block;height:100%}
+`;
+  document.head.appendChild(css);
+  const ov = document.createElement('div'); ov.id = 'cdOv'; ov.innerHTML = '<div class="cd"><div class="hd" id="cdHd"></div><div class="bd" id="cdBd"></div></div>'; document.body.appendChild(ov);
+  const hint = document.createElement('div'); hint.id = 'cdHint'; hint.textContent = '🕵️ Aperte I — Casos da Delegacia'; document.body.appendChild(hint);
+  const chEl = document.createElement('div'); chEl.id = 'cdChase'; document.body.appendChild(chEl);
+  const hd = ov.querySelector('#cdHd'), bd = ov.querySelector('#cdBd');
+  ['mousedown', 'mouseup', 'click', 'wheel'].forEach((ev) => ov.addEventListener(ev, (e) => e.stopPropagation()));
+  addEventListener('mousedown', (e) => { if (aberto) e.stopImmediatePropagation(); }, true);
+
+  let aberto = false, tela = 'lista', msgAc = null;
+  const naDelegacia = () => typeof inside !== 'undefined' && inside && inside.kind === 'delegacia';
+  function abrir() {
+    if (aberto) return;
+    if (!ST.ativo && !naDelegacia()) { toast('🕵️ Vá até a Delegacia de Polícia para pegar um caso (GPS: J)'); return; }
+    aberto = true; ov.style.display = 'block'; for (const k in keys) keys[k] = false; try { document.exitPointerLock(); } catch (e) { /* ok */ }
+    tela = ST.ativo ? 'caso' : 'lista'; draw();
+  }
+  function fechar() { aberto = false; ov.style.display = 'none'; msgAc = null; }
+  addEventListener('keydown', (e) => {
+    if (aberto) { e.stopImmediatePropagation(); if (e.code === 'Escape' || e.code === 'KeyI') { e.preventDefault(); fechar(); } return; }
+    if (e.code === 'KeyI' && !e.repeat) { e.preventDefault(); abrir(); }
+  }, true);
+
+  function header(t, cor) { hd.style.background = cor; hd.innerHTML = '<h2>' + t + '</h2><button class="x" id="cdX">Fechar (I)</button>'; hd.querySelector('#cdX').onclick = fechar; }
+  function stats() { return '<div class="stat"><span>⭐ Fama: ' + ST.fama + '</span><span>✅ Casos resolvidos: ' + ST.feitos.length + ' de ' + CASOS.length + '</span><span>💵 Saldo: ' + CASH_TXT() + '</span></div>'; }
+
+  function draw() {
+    if (tela === 'lista') return drawLista();
+    const A = ST.ativo; if (!A) { tela = 'lista'; return drawLista(); }
+    const c = caso(A.id); if (A.fase === 'invest') drawCaso(c, A); else drawPerseg(c, A);
+  }
+  function drawLista() {
+    header('🕵️ Delegacia de Mococa · Casos', 'linear-gradient(90deg,#0d47a1,#6a1b9a)');
+    const nx = proximo();
+    let h = stats() + '<p>O delegado libera <b>um caso por vez</b>. Resolva o caso aberto para liberar o próximo.</p><div class="lst">';
+    for (const c of CASOS) {
+      const feito = ST.feitos.includes(c.id), livre = nx && nx.id === c.id;
+      h += '<div class="cc ' + (feito || livre ? '' : 'lock') + '" style="background:' + c.cor + '"><small>Caso ' + c.id + ' · nível ' + c.nivel + '</small><b>' + c.emoji + ' ' + c.titulo + '</b><small>' + (feito ? '✅ Resolvido' : livre ? c.resumo + '<br>💵 ' + fmt(c.grana) + ' · ⭐ +' + c.fama : '🔒 Bloqueado') + '</small>' + (livre ? '<br><button class="b" style="background:#1d2333;margin-top:8px" data-pega="' + c.id + '">Pegar este caso</button>' : '') + '</div>';
+    }
+    bd.innerHTML = h + '</div>' + (nx ? '' : '<div class="sec" style="margin-top:12px"><h3>🏆 Todos os casos resolvidos!</h3><p>Você é o maior detetive de Mococa.</p></div>');
+    const b = bd.querySelector('[data-pega]'); if (b) b.onclick = () => { if (!naDelegacia()) { toast('🕵️ Os casos são pegos dentro da Delegacia'); return; } novoCaso(+b.dataset.pega); };
+  }
+  function novoCaso(id) {
+    const c = caso(id);
+    ST.ativo = { id, fase: 'invest', mentor: null, perg: 0, rev: [], marca: {}, log: ['📁 Caso aberto: ' + c.titulo + ' — ' + c.resumo + ' Local: ' + c.local + '.'], radio: false, dicas: {} };
+    save(); tela = 'caso'; draw(); toast('📁 Caso ' + c.id + ' aberto: ' + c.titulo + '. Aperte I para abrir o caderno.');
+  }
+  const addLog = (A, t) => { A.log.push(t); if (A.log.length > 40) A.log.shift(); };
+
+  function drawCaso(c, A) {
+    header(c.emoji + ' Caso ' + c.id + ': ' + c.titulo, 'linear-gradient(90deg,' + c.cor + ',#1d2333)');
+    const S = sus(c), P = pistasDe(c);
+    let h = stats();
+    h += '<div class="sec"><h3>📁 O caso</h3><p>' + c.resumo + ' <b>Local:</b> ' + c.local + '. <b>Recompensa:</b> ' + fmt(c.grana) + ' e ⭐ +' + c.fama + ' de fama. Acusação errada: multa de ' + fmt(R.multa_derrota) + ' e ⭐ −' + c.perda + '.</p></div>';
+    // mentor
+    h += '<div class="sec"><h3>🧭 Mentor (escolha ' + R.mentor_por_caso + ')</h3>';
+    if (A.mentor) h += '<p>Você consultou: <b>' + (MENT[A.mentor] || A.mentor) + '</b>. A dica dele está no registro abaixo.</p>';
+    else h += c.mentores.map((m) => '<button class="b" style="background:#5e35b1" data-mentor="' + m + '">' + (MENT[m] || m) + '</button>').join('');
+    h += '</div>';
+    // interrogatorio
+    h += '<div class="sec"><h3>🗣️ Interrogatório · perguntas: ' + (PERG_MAX - A.perg) + ' de ' + PERG_MAX + '</h3><p style="margin:0 0 6px;font-size:13px;color:#555">Cada pessoa se abre com um jeito de conversar. Escolha a intenção certa para ela contar o que sabe.</p>';
+    S.forEach((s, i) => { h += '<div class="sp"><span class="n">' + s.ic + ' ' + s.nome + ' <small style="font-weight:400;color:#666">(' + s.papel + ')</small>' + (A.dicas[i] ? ' <small style="color:#5e35b1">· dica: ' + INT[A.dicas[i]] + '</small>' : '') + '</span>' + INTS.map((k) => '<button class="ib" data-s="' + i + '" data-k="' + k + '"' + (A.perg >= PERG_MAX ? ' disabled' : '') + '>' + INT[k] + '</button>').join('') + '</div>'; });
+    h += '</div>';
+    // radio
+    h += '<div class="sec"><h3>📻 Rádio Mococa FM</h3>' + (A.radio ? '<p><b>Você ouviu:</b> “' + c.radio.texto + '”</p>' : '<p>Um recado sobre o caso passa no rádio <b>' + (c.radio.hora === 'todos' ? 'a qualquer hora' : 'de ' + c.radio.hora) + '</b>. Entre num carro e ligue a <b>Mococa FM</b> (tecla K, Música ou Notícias) nesse horário. Para mudar a hora do dia, aperte T.</p>') + '</div>';
+    // pistas
+    h += '<div class="sec"><h3>🔎 Pistas · classifique cada uma</h3>';
+    if (!A.rev.length) h += '<p>Nenhuma pista ainda. Interrogue as pessoas e consulte o mentor.</p>';
+    for (const pi of A.rev) { const p = P[pi]; h += '<div class="pi"><span class="t">' + p.t + '</span>' + R.classes.map((k) => '<button class="cl" data-p="' + pi + '" data-c="' + k + '" style="' + (A.marca[pi] === k ? 'background:' + CLC[k] + ';color:#fff;border-color:' + CLC[k] : 'border-color:' + CLC[k] + ';color:' + CLC[k]) + '">' + CL[k] + '</button>').join('') + '</div>'; }
+    h += '</div>';
+    // registro
+    h += '<div class="sec"><h3>📝 Registro</h3><div class="log" id="cdLog">' + A.log.map((t) => '<p>' + t + '</p>').join('') + '</div></div>';
+    // acusacao
+    const M = motivos(c);
+    h += '<div class="sec" style="border:3px solid #c62828"><h3>⚖️ Acusação (só uma chance)</h3><div class="ac"><div><b>Culpado</b>' + S.map((s, i) => '<label><input type="radio" name="cdS" value="' + i + '"> ' + s.ic + ' ' + s.nome + '</label>').join('') + '</div><div style="flex:1;min-width:260px"><b>Motivo</b>' + M.map((m, i) => '<label><input type="radio" name="cdM" value="' + i + '"> ' + m + '</label>').join('') + '</div></div><button class="b" style="background:#c62828;font-size:16px;margin-top:8px" id="cdAc">ACUSAR</button> <span style="font-size:13px;color:#555">Acusação sólida: ' + R.minimo_otimas_solida + ' ou mais pistas classificadas certo = +' + Math.round(R.bonus_acusacao_solida * 100) + '% de recompensa.</span>' + (msgAc ? '<div class="res" style="margin-top:10px;background:' + msgAc.cor + '">' + msgAc.t + '</div>' : '') + '</div>';
+    bd.innerHTML = h;
+    const lg = bd.querySelector('#cdLog'); lg.scrollTop = lg.scrollHeight;
+    bd.querySelectorAll('[data-mentor]').forEach((b) => (b.onclick = () => mentor(c, A, b.dataset.mentor)));
+    bd.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => interrogar(c, A, +b.dataset.s, b.dataset.k)));
+    bd.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { A.marca[b.dataset.p] = b.dataset.c; save(); draw(); }));
+    bd.querySelector('#cdAc').onclick = () => acusar(c, A, M);
+  }
+
+  function revelaProx(c, A, pref) {
+    const P = pistasDe(c); let ix = -1;
+    if (pref) ix = P.findIndex((p, i) => p.c === pref && !A.rev.includes(i));
+    if (ix < 0) ix = P.findIndex((p, i) => !A.rev.includes(i));
+    if (ix >= 0) A.rev.push(ix);
+    return ix >= 0 ? P[ix] : null;
+  }
+  const FALA_M = {
+    policial: 'Pela minha experiência de rua', psicologo: 'Observando o comportamento das pessoas', advogado: 'Olhando os documentos com atenção', padre: 'Ouvindo a comunidade', prefeito: 'Pelo que circula na prefeitura', promotor: 'Revendo as provas', juiz: 'Pesando os fatos com calma'
+  };
+  function mentor(c, A, m) {
+    if (A.mentor) return; A.mentor = m; const S = sus(c), P = pistasDe(c);
+    const p = revelaProx(c, A, 'otima'), ix = p ? P.indexOf(p) : -1;
+    const r = seed(c.id + m.length), i = Math.floor(r() * S.length); A.dicas[i] = estiloDe(c, i);
+    addLog(A, '🧭 ' + (MENT[m] || m) + ': “' + (FALA_M[m] || 'Pelo que sei') + ', preste atenção nisto: ' + (p ? p.t : 'as pistas já estão com você') + '. Essa pista é forte.” Dica: com ' + S[i].nome + ', use ' + INT[A.dicas[i]] + '.');
+    if (ix >= 0 && !A.marca[ix]) A.marca[ix] = 'otima';
+    save(); draw();
+  }
+  const NEG = {
+    perguntar: ['responde com evasivas e muda de assunto.', 'diz que não lembra de nada.'],
+    acolher: ['agradece a gentileza, mas não conta nada útil.', 'fica comovido, mas continua calado.'],
+    pressionar: ['fecha a cara e diz que só fala com advogado.', 'se irrita e encerra a conversa.'],
+    confrontar: ['nega tudo e se ofende com a acusação.', 'sustenta a própria versão sem hesitar.'],
+    negociar: ['recusa a oferta: “não estou à venda”.', 'pede mais do que você pode dar e não fala nada.']
+  };
+  function interrogar(c, A, i, k) {
+    if (A.perg >= PERG_MAX) return; A.perg++;
+    const S = sus(c), s = S[i], certo = estiloDe(c, i) === k, culp = s.nome === c.culpado;
+    const duvNome = (c.pistas.duvida || []).some((t) => t.includes(s.nome.split(' ').pop()));
+    let t = '🗣️ ' + INT[k] + ' com ' + s.ic + ' ' + s.nome + ': ';
+    if (certo) { const p = revelaProx(c, A); t += p ? 'ele se abre e conta: <b>“' + p.t + '”</b>' : 'conta a mesma história de antes; nada de novo.'; }
+    else t += NEG[k][(A.perg + i) % 2];
+    if ((k === 'confrontar' || k === 'pressionar') && (culp || duvNome)) t += ' <i>(Você nota que ' + s.nome + ' ficou nervoso.)</i>';
+    addLog(A, t); save(); draw();
+  }
+  function acusar(c, A, M) {
+    const sv = bd.querySelector('input[name=cdS]:checked'), mv = bd.querySelector('input[name=cdM]:checked');
+    if (!sv || !mv) { msgAc = { t: 'Escolha o culpado e o motivo antes de acusar.', cor: '#e0a100' }; return draw(); }
+    const S = sus(c), quem = S[+sv.value].nome, mot = M[+mv.value], P = pistasDe(c);
+    if (quem !== c.culpado) {
+      const saldo = gSaldo(), multa = Math.min(R.multa_derrota, saldo); if (multa > 0) window.__CC.cashAdd(-multa);
+      ST.fama = Math.max(0, ST.fama - c.perda); ST.ativo = null; save();
+      tela = 'lista'; draw();
+      bd.insertAdjacentHTML('afterbegin', '<div class="res" style="background:#c62828;margin-bottom:12px">❌ Acusação errada! ' + quem + ' é inocente. Multa de ' + fmt(multa) + ' e ⭐ −' + c.perda + ' de fama. O caso foi reaberto: pegue de novo e investigue melhor.</div>');
+      toast('❌ Acusação errada: multa de ' + fmt(multa));
+      return;
+    }
+    const certas = A.rev.filter((i) => A.marca[i] === P[i].c).length, solida = certas >= R.minimo_otimas_solida, parcial = mot !== c.motivo;
+    let g = c.grana, f = c.fama; if (parcial) { g *= R.vitoria_parcial; f = Math.round(f * R.vitoria_parcial); } if (solida) g *= 1 + R.bonus_acusacao_solida;
+    Object.assign(A, { fase: 'espera', t: PER.espera_segundos, g: Math.round(g), f, solida, parcial, fuga: 0, pol: 0, tp: c.fuga.tempo_policia_s || PER.tempo_policia_base_s + PER.tempo_policia_por_nivel_s * c.nivel });
+    addLog(A, '⚖️ Você acusou ' + quem + '. ' + (parcial ? 'O culpado está certo, mas o motivo não: vitória parcial.' : 'Culpado e motivo certos!') + (solida ? ' Acusação sólida (+' + Math.round(R.bonus_acusacao_solida * 100) + '%).' : ''));
+    save(); iniciaFuga(c, A); draw();
+  }
+
+  // ---------- perseguição ----------
+  let FUG = null, POL = [], beacon = null, fimT = 0;
+  const VCOR = [['rosa', 0xff6fae], ['azul', 0x1f5fbf], ['preto', 0x16171a], ['branca', 0xf2f2f2], ['prata', 0xc9ccd1], ['cinza', 0x6b6e73], ['vinho', 0x5e1224], ['vermelho', 0xc8102e], ['prefeitura', 0xf2f2f2], ['rádio', 0xffd400], ['radio', 0xffd400], ['viatura', 0x22252b]];
+  function defDe(v) {
+    const n = v.toLowerCase(), pick = (nm) => TDEFS.find((d) => d.name === nm) || TDEFS[0];
+    const d = /picape|caminhonete/.test(n) ? pick('Picape') : /suv|van/.test(n) ? pick('Furgão') : /cupê|cupe/.test(n) ? pick('Esportivo') : /fusca/.test(n) ? pick('Compacto') : /hatch/.test(n) ? pick('Hatch') : pick('Sedan');
+    const cor = (VCOR.find(([k]) => n.includes(k)) || [0, 0x9e1b1b])[1];
+    return { ...d, color: cor };
+  }
+  function iniciaFuga(c, A) {
+    limpaFuga();
+    const def = defDe(c.fuga.veiculo), built = buildCar(def), beam = built.group.userData.beam;
+    if (beam) built.group.remove(beam, beam.target); built.group.rotation.order = 'YXZ'; scene.add(built.group);
+    FUG = { def, group: built.group, wheels: built.wheels, axis: 0, line: 0, dir: 1, h: hOf(0, 1), hv: hOf(0, 1), s: -30, vmax: 9 + 3 * c.fuga.velocidade, lo: 0, pos: new THREE.Vector3(), speed: 0, mode: 'cruise', life: 1e9, gx: 1, bx: 0, bz: 0, wait: 0, free: null, pass: 1e9, fug: true };
+    trafApply(FUG, 0);
+    beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.55, depthWrite: false }));
+    scene.add(beacon);
+    toast('🚨 ' + c.culpado + ' está em frente ao Banco Mococa, no ' + c.fuga.veiculo + '. Ele foge em 2 minutos: pegue um carro!');
+  }
+  function limpaFuga() {
+    if (FUG) { const i = traffic.indexOf(FUG); if (i >= 0) traffic.splice(i, 1); scene.remove(FUG.group); FUG = null; }
+    for (const p of POL) scene.remove(p); POL = [];
+    if (beacon) { scene.remove(beacon); beacon = null; }
+    chEl.style.display = 'none';
+  }
+  function cercar() {
+    const i = traffic.indexOf(FUG); if (i >= 0) traffic.splice(i, 1); FUG.speed = 0;
+    const base = TDEFS.find((d) => d.name === 'Sedan') || TDEFS[0];
+    for (const k of [-1, 1]) {
+      const b = buildCar({ ...base, color: 0x15171c }), g = b.group; if (b.group.userData.beam) g.remove(b.group.userData.beam, b.group.userData.beam.target);
+      const lz = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.3), new THREE.MeshBasicMaterial({ color: 0xff1a1a })), lz2 = lz.clone(); lz2.material = new THREE.MeshBasicMaterial({ color: 0x1a4dff });
+      const top = base.wheelR + base.h + base.cabinH + 0.02; lz.position.set(-0.3, top, base.cabinZ); lz2.position.set(0.3, top, base.cabinZ); g.add(lz, lz2);
+      const f = [Math.sin(FUG.hv), Math.cos(FUG.hv)], r = [-Math.cos(FUG.hv), Math.sin(FUG.hv)];
+      g.position.set(FUG.pos.x + f[0] * 6 * k + r[0] * 2.5 * k, 0, FUG.pos.z + f[1] * 6 * k + r[1] * 2.5 * k); g.rotation.y = FUG.hv + k * 0.6; scene.add(g); POL.push(g);
+    }
+  }
+  function premia(c, A, captura) {
+    let g = A.g, f = A.f; if (!captura) g *= PER.escape.fator; else f += PER.fama_bonus_captura;
+    g = Math.round(g); window.__CC.cashAdd(g); ST.fama += f; if (!ST.feitos.includes(c.id)) ST.feitos.push(c.id);
+    A.fase = 'fim'; A.captura = captura; A.ganho = g; A.fg = f; save();
+    toast(captura ? '🚓 Polícia cercou ' + c.culpado + '! Você ganhou ' + fmt(g) + ' e ⭐ +' + f : '💨 ' + c.culpado + ' escapou. Gratificação reduzida: ' + fmt(g) + ' e ⭐ +' + f);
+  }
+  function drawPerseg(c, A) {
+    header('🚨 ' + c.titulo + ' · Perseguição', 'linear-gradient(90deg,#b71c1c,#1d2333)');
+    let h = stats();
+    if (A.fase === 'fim') {
+      h += '<div class="res" style="background:' + (A.captura ? '#1f9d55' : '#e0a100') + '">' + (A.captura ? '🚓 Caso encerrado! A polícia cercou ' + c.culpado + '.' : '💨 ' + c.culpado + ' escapou, mas o caso está resolvido.') + '<br>Recompensa: <b>' + fmt(A.ganho) + '</b> · Fama ⭐ +' + A.fg + (A.parcial ? ' · vitória parcial (motivo errado)' : '') + (A.solida ? ' · acusação sólida' : '') + '</div>';
+      h += '<div class="sec" style="margin-top:12px"><p><b>Como foi:</b> ' + c.culpado + ' — ' + c.motivo + '. ' + c.metodo + '.</p></div><button class="b" id="cdOk">Voltar à lista de casos</button>';
+      bd.innerHTML = h; bd.querySelector('#cdOk').onclick = () => { ST.ativo = null; save(); limpaFuga(); tela = 'lista'; draw(); }; return;
+    }
+    h += '<div class="sec"><h3>🚨 O culpado vai fugir</h3><p><b>' + c.culpado + '</b> está em frente ao <b>Banco Mococa</b>, no <b>' + c.fuga.veiculo + '</b> (a luz vermelha no céu marca o carro). ' + (A.fase === 'espera' ? 'Ele sai em <b>' + Math.ceil(A.t) + ' s</b>.' : 'Ele já está fugindo!') + '</p><p>Pegue um carro e <b>fique colado nele</b> (a menos de 12 metros) até a polícia chegar: <b>' + A.tp + ' s</b> colado. Se ele se afastar, a barra de fuga sobe; se chegar a ' + PER.fuga_max + ', ele escapa e a gratificação cai pela metade.</p></div><button class="b" id="cdGo">Fechar o caderno e ir</button>';
+    bd.innerHTML = h; bd.querySelector('#cdGo').onclick = fechar;
+  }
+  const v3 = new THREE.Vector3();
+  let last = performance.now();
+  (function casoLoop() {
+    requestAnimationFrame(casoLoop);
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    try {
+      hint.style.display = !aberto && naDelegacia() ? 'block' : 'none';
+      const A = ST.ativo; if (!A) return; const c = caso(A.id);
+      // rádio
+      if (A.fase === 'invest' && !A.radio && driving && (carRadio === 1 || carRadio === 2) && radioHora(c)) { A.radio = true; addLog(A, '📻 Mococa FM: “' + c.radio.texto + '”'); save(); toast('📻 Mococa FM: ' + c.radio.texto); }
+      if (A.fase === 'espera' || A.fase === 'fuga') {
+        if (!FUG) { iniciaFuga(c, A); if (A.fase === 'fuga') traffic.push(FUG); }
+        const q = driving ? driving.pos : player.pos, d = Math.hypot(FUG.pos.x - q.x, FUG.pos.z - q.z);
+        if (A.fase === 'espera') { A.t -= dt; if (A.t <= 0) { A.fase = 'fuga'; traffic.push(FUG); toast('🚗💨 ' + c.culpado + ' arrancou com o ' + c.fuga.veiculo + '!'); save(); } }
+        else {
+          if (FUG.mode === 'wait' || FUG.free) { FUG.free = null; FUG.mode = 'cruise'; FUG.group.visible = true; trafPlace(FUG); FUG.life = 1e9; }
+          const perto = driving && d < 12;
+          if (perto) { A.pol += dt; A.fuga = Math.max(0, A.fuga - 6 * dt); }
+          else A.fuga += (d > 35 ? 3 + 2 * c.fuga.velocidade : 1.5 + c.fuga.velocidade) * dt;
+          if (A.pol >= A.tp) { cercar(); premia(c, A, true); fimT = 15; }
+          else if (A.fuga >= PER.fuga_max) { premia(c, A, false); limpaFuga(); }
+        }
+        if (beacon && FUG) { beacon.position.set(FUG.pos.x, 30, FUG.pos.z); }
+        if (A.fase === 'espera' || A.fase === 'fuga') {
+          camera.getWorldDirection(v3); const ang = Math.atan2(FUG.pos.x - q.x, FUG.pos.z - q.z) - Math.atan2(v3.x, v3.z);
+          const arrow = '<span style="display:inline-block;transform:rotate(' + (-ang) + 'rad);font-size:22px">⬆️</span>';
+          chEl.style.display = 'block';
+          chEl.innerHTML = A.fase === 'espera'
+            ? '🚨 ' + c.culpado + ' foge em <b>' + Math.ceil(A.t) + ' s</b> · Banco Mococa<br>' + arrow + ' ' + Math.round(d) + ' m · ' + c.fuga.veiculo
+            : '🚨 PERSEGUIÇÃO · ' + c.fuga.veiculo + ' · ' + arrow + ' ' + Math.round(d) + ' m' + (driving ? '' : '<br><span style="color:#ffd54a">Pegue um carro (F)!</span>') +
+              '<div>🚓 Polícia chegando: ' + Math.floor(A.pol) + ' / ' + A.tp + ' s</div><div class="bar"><i style="width:' + Math.min(100, A.pol / A.tp * 100) + '%;background:#1e88e5"></i></div>' +
+              '<div>💨 Fuga</div><div class="bar"><i style="width:' + Math.min(100, A.fuga / PER.fuga_max * 100) + '%;background:#ff3b3b"></i></div>';
+        } else chEl.style.display = 'none';
+        if (aberto) { const tt = bd.querySelector('b'); if (A.fase === 'espera' && Math.floor(A.t) !== Math.floor(A.t + dt)) draw(); }
+      }
+      if (A.fase === 'fim' && fimT > 0) { fimT -= dt; if (fimT <= 0) { for (const p of POL) scene.remove(p); POL = []; if (FUG) { scene.remove(FUG.group); FUG = null; } if (beacon) { scene.remove(beacon); beacon = null; } } }
+      if (A.fase === 'fim') chEl.style.display = 'none';
+    } catch (e) { report(e); }
+  })();
+  window.__CASOS = { ST, abrir, fechar, novoCaso, get FUG() { return FUG; } };
 }
 
 // ===== HUD de mundo aberto: botão de controles, relógio/saldo/rádio e minimapa (radar) =====
