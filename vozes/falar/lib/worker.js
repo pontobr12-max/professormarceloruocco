@@ -392,6 +392,17 @@ function splitTextIntoSentences(text, language) {
   if (rest) sentences.push(rest);
   return sentences;
 }
+function mergeShortSentences(sentences, tokenizer, maxTokens) {
+  const fits = (t) => tokenizer.encodeIds(t).length <= maxTokens;
+  const out = [];
+  sentences.forEach((sentence, i) => {
+    const previous = out[out.length - 1];
+    const short = countWords(sentence) < 5 && i === sentences.length - 1;
+    if (previous && (countWords(previous) < 5 || short) && fits(`${previous} ${sentence}`)) out[out.length - 1] = `${previous} ${sentence}`;
+    else out.push(sentence);
+  });
+  return out;
+}
 function splitLongSentence(tokenizer, sentence, maxTokens) {
   const fits = (t) => tokenizer.encodeIds(t).length <= maxTokens;
   const pack = (parts) => {
@@ -409,7 +420,7 @@ function splitIntoChunks(text, tokenizer, options = {}) {
   const maxTokens = Number(options.max_token_per_chunk || 50);
   const prepared = prepareTextPrompt(text, options);
   if (!prepared.text) return { chunks: [], framesAfterEos: prepared.framesAfterEos };
-  const sentences = splitTextIntoSentences(prepared.text, options.language);
+  const sentences = mergeShortSentences(splitTextIntoSentences(prepared.text, options.language), tokenizer, maxTokens);
   if (!sentences.length) return { chunks: [prepared.text], framesAfterEos: prepared.framesAfterEos };
   const chunks = [];
   for (const sentence of sentences) {
@@ -1222,7 +1233,7 @@ function createWebHost(options) {
 }
 
 // src/protocol.ts
-var BUILD_ID = true ? "0.2.0-alpha.0+948ed322257d" : "dev";
+var BUILD_ID = true ? "0.2.0-alpha.0+35ef8b599b54" : "dev";
 
 // src/worker.ts
 var scope = self;
