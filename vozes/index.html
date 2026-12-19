@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vozes — Professor Marcelo Ruocco</title>
+<style>
+*{box-sizing:border-box}html{background:#030a14}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 30%,#0a2a48 0,#030a14 62%) fixed;color:#e6f6ff;font:17px/1.5 "Rajdhani","Segoe UI",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 18px 48px}
+h1{margin:18px 0 4px;font-size:clamp(28px,5vw,44px);letter-spacing:.12em;color:#7fe3ff;text-shadow:0 0 18px rgba(31,182,255,.7)}
+.sub{margin:0 0 24px;color:#9fc3da}
+a{color:#7fe3ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{border:1px solid rgba(31,182,255,.55);background:rgba(6,20,36,.82);padding:18px}
+.card h2{margin:0;font-size:23px;color:#fff}.card p{margin:0 0 12px;color:#9fc3da}
+audio{width:100%;display:block;margin-bottom:12px}
+.btn{display:inline-block;padding:9px 18px;border:1px solid #3dffb0;color:#3dffb0;text-decoration:none}
+.btn:hover{background:#3dffb0;color:#021018}
+a:focus-visible,audio:focus-visible{outline:2px solid #7fe3ff;outline-offset:3px}
+footer{margin-top:28px;color:#9fc3da;font-size:15px}
+</style></head><body><main>
+<a href="../">← Voltar ao site</a>
+<h1>VOZES</h1><p class="sub">Aperte o play para ouvir. Use o botão para baixar.</p>
+<div class="grid">
+<article class="card"><h2>Voz 1</h2><p>Idoso, muito grave</p><audio controls preload="metadata" src="voz1-idoso-muito-grave.wav" aria-label="Voz 1: Idoso, muito grave"></audio><a class="btn" href="voz1-idoso-muito-grave.wav" download>Baixar áudio</a></article>
+<article class="card"><h2>Voz 2</h2><p>Homem, grave</p><audio controls preload="metadata" src="voz2-homem-grave.wav" aria-label="Voz 2: Homem, grave"></audio><a class="btn" href="voz2-homem-grave.wav" download>Baixar áudio</a></article>
+<article class="card"><h2>Voz 3</h2><p>Mulher, sussurrando</p><audio controls preload="metadata" src="voz3-mulher-sussurrando.wav" aria-label="Voz 3: Mulher, sussurrando"></audio><a class="btn" href="voz3-mulher-sussurrando.wav" download>Baixar áudio</a></article>
+<article class="card"><h2>Voz 4</h2><p>Idoso, calmo</p><audio controls preload="metadata" src="voz4-idoso-calmo.wav" aria-label="Voz 4: Idoso, calmo"></audio><a class="btn" href="voz4-idoso-calmo.wav" download>Baixar áudio</a></article>
+<article class="card"><h2>Voz 4B</h2><p>Idoso, grave e calmo</p><audio controls preload="metadata" src="voz4b-idoso-grave-e-calmo.wav" aria-label="Voz 4B: Idoso, grave e calmo"></audio><a class="btn" href="voz4b-idoso-grave-e-calmo.wav" download>Baixar áudio</a></article>
+<article class="card"><h2>Voz 5</h2><p>Jovem, alegre</p><audio controls preload="metadata" src="voz5-jovem-alegre.wav" aria-label="Voz 5: Jovem, alegre"></audio><a class="btn" href="voz5-jovem-alegre.wav" download>Baixar áudio</a></article>
+<article class="card"><h2>Voz 6</h2><p>Narrador de filmes</p><audio controls preload="metadata" src="voz6-narrador-de-filmes.wav" aria-label="Voz 6: Narrador de filmes"></audio><a class="btn" href="voz6-narrador-de-filmes.wav" download>Baixar áudio</a></article>
+</div>
+<footer>Vozes criadas com inteligência artificial.</footer>
+</main><script>
+document.addEventListener('play',e=>document.querySelectorAll('audio').forEach(a=>a!==e.target&&a.pause()),true);
+</script></body></html>
