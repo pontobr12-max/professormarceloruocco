@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mococity 2027</title>
+<meta name="description" content="Mococity 2027: a cidade de Mococa e quatro ilhas em cinco jogos ligados por pontes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%89%3C/text%3E%3C/svg%3E">
+
+<link rel="preload" as="script" href="jogo.js?v=1" crossorigin>
+<style>
+:root { --noite: #10243a; --creme: #fff4dc; --telha: #d9532c; --ouro: #ffc64a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--noite); color: var(--creme); font-family: "Segoe UI", system-ui, sans-serif; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--noite); }
+.tela { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; overflow: auto; background: linear-gradient(#10243a 0%, #23527a 52%, #f0a05a 100%); transition: opacity .45s; }
+.tela.fora { opacity: 0; pointer-events: none; }
+.caixa { width: min(720px, 100%); text-align: center; }
+h1 { margin: 0; font: 900 clamp(42px, 9vw, 92px)/.95 "Arial Black", "Segoe UI Black", system-ui; letter-spacing: -.03em; text-shadow: 0 5px 0 rgba(0,0,0,.28); }
+h1 span { color: var(--ouro); }
+.sub { margin: 14px auto 22px; max-width: 54ch; font-size: 17px; line-height: 1.5; }
+.acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+button, .link { font: 700 18px "Segoe UI", system-ui; border: 0; border-radius: 12px; padding: 14px 26px; cursor: pointer; background: var(--telha); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.3); text-decoration: none; }
+button.leve, .link { background: rgba(16,36,58,.82); }
+button:hover, .link:hover { filter: brightness(1.12); }
+button:focus-visible, .link:focus-visible, select:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
+.graf { margin: 20px 0 0; font-size: 15px; }
+select { font: 600 15px "Segoe UI", system-ui; padding: 8px 12px; border-radius: 9px; border: 0; background: var(--creme); color: var(--noite); }
+.teclas { margin: 20px auto 0; max-width: 60ch; font-size: 14px; line-height: 1.75; }
+kbd { font: 700 12px ui-monospace, Consolas, monospace; background: var(--creme); color: var(--noite); border-radius: 5px; padding: 2px 7px; }
+#passa { background: var(--noite); z-index: 6; }
+#passa h2 { margin: 0 0 8px; font: 900 clamp(30px, 6vw, 58px)/1.05 "Arial Black", "Segoe UI Black", system-ui; }
+#passa p { margin: 0; font-size: 17px; opacity: .85; }
+.ponte { height: 74px; margin: 30px auto 0; width: min(420px, 80vw); position: relative; border-bottom: 7px solid var(--creme); overflow: hidden; }
+.ponte::before { content: ""; position: absolute; inset: 24px 0 0; background: repeating-linear-gradient(90deg, var(--creme) 0 3px, transparent 3px 34px); opacity: .4; }
+.ponte i { position: absolute; bottom: 0; left: -60px; font: 34px/1 system-ui; font-style: normal; transform: scaleX(-1); animation: anda 2.6s linear infinite; }
+@keyframes anda { to { left: 105%; } }
+@media (prefers-reduced-motion: reduce) { .ponte i { animation: none; left: 45%; } .tela { transition: none; } }
+</style>
+</head>
+<body>
+<div class="tela" id="menu">
+  <div class="caixa">
+    <h1>Mococity <span>2027</span></h1>
+    <p class="sub">Explore Mococa a pé ou de carro e cruze as pontes: cada ilha é um jogo próprio, que liga quando você chega e desliga quando você sai.</p>
+    <div class="acoes">
+      <button id="continuar" hidden>Continuar</button>
+      <button id="novo">Jogar</button>
+      <a class="link" href="../mococity.html">Versão clássica</a>
+    </div>
+    <p class="graf"><label>Gráficos: <select id="graf"><option value="auto">Automático</option><option value="leve">Leves (computador simples)</option><option value="medio">Médios</option><option value="alto">Altos</option></select></label></p>
+    <p class="teclas"><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular · <kbd>F</kbd> carro · <kbd>E</kbd> falar · <kbd>J</kbd> GPS · <kbd>Z</kbd> mapa · <kbd>K</kbd> rádio · <kbd>M</kbd> som · <kbd>C</kbd> cor do carro</p>
+  </div>
+</div>
+<div class="tela fora" id="passa"><div class="caixa"><h2 id="onde">Mococa</h2><p id="aviso">Ligando este jogo…</p><div class="ponte"><i>🚗</i></div></div></div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, quadro = null, vigia = 0;
+  var NOMES = { mococa: 'Mococa', cafe: 'Ilha do Café', rally: 'Ilha do Rally', tesouro: 'Ilha da Lagoa', vulcao: 'Ilha do Vulcão' };
+  function guardado() { try { var e = JSON.parse(localStorage.getItem('mococity2027')); return e && NOMES[e.mundo] ? e : null; } catch (_) { return null; } }
+  function graf(v) { try { if (v) localStorage.setItem('mococity2027_graf', v); return localStorage.getItem('mococity2027_graf') || 'auto'; } catch (_) { return v || 'auto'; } }
+  function abrir(mundo, novo) {
+    $('onde').textContent = NOMES[mundo]; $('aviso').textContent = 'Ligando este jogo…';
+    $('passa').classList.remove('fora'); $('menu').classList.add('fora');
+    // O jogo anterior sai da página: memória e placa de vídeo ficam livres antes do próximo.
+    if (quadro) { quadro.src = 'about:blank'; quadro.remove(); quadro = null; }
+    setTimeout(function () {
+      quadro = document.createElement('iframe'); quadro.title = 'Mococity 2027 — ' + NOMES[mundo];
+      quadro.allow = 'autoplay; fullscreen; gamepad; clipboard-write'; quadro.src = 'jogo.html?mundo=' + mundo + '&graf=' + graf() + (novo ? '&novo=1' : '');
+      document.body.insertBefore(quadro, document.body.firstChild);
+      clearTimeout(vigia); vigia = setTimeout(function () { $('aviso').textContent = 'Ainda carregando. Em computador mais simples pode levar cerca de um minuto…'; }, 20000);
+    }, 120);
+    document.title = NOMES[mundo] + ' · Mococity 2027';
+  }
+  addEventListener('message', function (e) {
+    var d = e.data || {}; if (e.origin !== location.origin || !quadro || e.source !== quadro.contentWindow) return;
+    if (d.mc27 === 'ir' && NOMES[d.para]) abrir(d.para);
+    if (d.mc27 === 'pronto') { clearTimeout(vigia); $('passa').classList.add('fora'); quadro.focus(); try { quadro.contentWindow.focus(); } catch (_) {} }
+  });
+  $('graf').value = graf(); $('graf').onchange = function () { graf(this.value); };
+  var g = guardado();
+  if (g) { $('continuar').hidden = false; $('continuar').textContent = 'Continuar em ' + NOMES[g.mundo]; $('novo').textContent = 'Novo jogo'; $('novo').className = 'leve'; $('continuar').onclick = function () { abrir(guardado().mundo); }; }
+  $('novo').onclick = function () { if (guardado() && !confirm('Começar um jogo novo? O jogo guardado será apagado.')) return; try { localStorage.removeItem('mococity2027'); } catch (_) {} abrir('mococa', true); };
+})();
+</script>
+</body>
+</html>
