@@ -786,7 +786,7 @@ function facadeTexOld(wall, floors, bays) {
    Molduras, venezianas, sacadas, cornijas, telhado de quatro águas e portas em relevo de verdade.
    O detalhe miúdo de cada casa some depois de alguns metros (CASAS_LOD) para não pesar. */
 const casaMat = () => { const m = GRAF === 0 ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, envMapIntensity: 0.6 });   // aVen = 1: folha de veneziana, com as ripas desenhadas no shader
-  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVen; attribute vec4 tangent; varying float vVen; varying float vAlt; varying float vAtras;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vVen = aVen; vAlt = position.y; vAtras = dot(cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz, mat3(modelMatrix) * tangent.xyz);');
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tangent; varying float vVen; varying float vAlt; varying float vAtras;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vVen = tangent.w; vAlt = position.y; vAtras = dot(cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz, mat3(modelMatrix) * tangent.xyz);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vVen; varying float vAlt; varying float vAtras;').replace('#include <color_fragment>', '#include <color_fragment>\n if (vAtras < -0.02) discard;   // câmera atrás da parede: a casa não tapa a visão\n if (vVen > 0.5) { float f = fract(vAlt / 0.115), w = fwidth(vAlt / 0.115), q = (smoothstep(0.0, 0.18, f) - smoothstep(0.80, 0.98, f)) * (0.72 + 0.50 * f); diffuseColor.rgb *= mix(0.45 + 0.85 * q, 0.90, clamp(w * 1.6, 0.0, 1.0)); }'); ambLeve(s); };
   m.customProgramCacheKey = () => 'casa27'; return m; };
 const casaM = casaMat(), casaMB = casaMat(); let CASAS_LOD = null;
@@ -808,13 +808,22 @@ function casaParede(hex, floors) {   // reboco com escorridos de chuva, umidade 
 }
 const _cc = new THREE.Color();
 class CasaPecas {   // junta caixas e formas coloridas em uma malha só
-  constructor() { this.p = []; this.n = []; this.c = []; this.v = []; this.ven = 0; this.dir = [0, 0, 1]; this.t = []; }
-  geo(g, cor, k = 1) { const o = g.index ? g.toNonIndexed() : g; const a = o.attributes.position.array, b = o.attributes.normal.array; _cc.set(cor).multiplyScalar(k); for (let i = 0; i < a.length; i += 3) { this.p.push(a[i], a[i + 1], a[i + 2]); this.n.push(b[i], b[i + 1], b[i + 2]); this.c.push(_cc.r, _cc.g, _cc.b); this.v.push(0); this.t.push(...this.dir, 1); } return this; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.v = []; this.ven = 0; this.dir = [0, 0, 1]; this.t = []; this.ix = []; }
+  geo(g, cor, k = 1) { const o = g, ini = this.p.length / 3, qi = g.index ? g.index.count : g.attributes.position.count; for (let i = 0; i < qi; i++) this.ix.push(ini + (g.index ? g.index.getX(i) : i)); const a = o.attributes.position.array, b = o.attributes.normal.array; _cc.set(cor).multiplyScalar(k); for (let i = 0; i < a.length; i += 3) { this.p.push(a[i], a[i + 1], a[i + 2]); this.n.push(b[i], b[i + 1], b[i + 2]); this.c.push(_cc.r, _cc.g, _cc.b); this.v.push(0); this.t.push(...this.dir, 1); } return this; }
   box(w, h, d, cor, x, y, z, k = 1) {   // sem a face de trás (encostada na parede)
     const X = w / 2, Y = h / 2, Z = d / 2, F = [[[-X, -Y, Z], [X, -Y, Z], [X, Y, Z], [-X, Y, Z], [0, 0, 1], 1], [[X, -Y, Z], [X, -Y, -Z], [X, Y, -Z], [X, Y, Z], [1, 0, 0], .97], [[-X, -Y, -Z], [-X, -Y, Z], [-X, Y, Z], [-X, Y, -Z], [-1, 0, 0], .97], [[-X, Y, Z], [X, Y, Z], [X, Y, -Z], [-X, Y, -Z], [0, 1, 0], 1], [[-X, -Y, -Z], [X, -Y, -Z], [X, -Y, Z], [-X, -Y, Z], [0, -1, 0], .62]];
-    _cc.set(cor).multiplyScalar(k); const mi = w < 0.2 && h < 0.3; for (const f of F) if (!(mi && f[4][1] > 0)) for (const i of [0, 1, 2, 0, 2, 3]) { this.p.push(f[i][0] + x, f[i][1] + y, f[i][2] + z); this.n.push(...f[4]); this.c.push(_cc.r * f[5], _cc.g * f[5], _cc.b * f[5]); this.v.push(this.ven); this.t.push(...this.dir, 1); } return this;
+    const mi = w < 0.2 && h < 0.3;
+    F.forEach((f, q) => {   // peça fina: de longe só a face da frente; as laterais entram no detalhe de perto
+      if (mi && q === 3) return; const o = q && this.perto && d < 0.25 ? this.perto : this; _cc.set(cor).multiplyScalar(k);
+      const ini = o.p.length / 3; o.ix.push(ini, ini + 1, ini + 2, ini, ini + 2, ini + 3); for (let i = 0; i < 4; i++) { o.p.push(f[i][0] + x, f[i][1] + y, f[i][2] + z); o.n.push(...f[4]); o.c.push(_cc.r * f[5], _cc.g * f[5], _cc.b * f[5]); o.v.push(this.ven); o.t.push(...this.dir, 1); }
+    }); return this;
   }
-  malha(m, sombra) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); const i8 = new Int8Array(this.n.length), u8 = new Uint8Array(this.c.length); for (let i = 0; i < i8.length; i++) { i8[i] = Math.round(this.n[i] * 127); u8[i] = Math.min(255, Math.round(this.c[i] * 255)); } g.setAttribute('normal', new THREE.BufferAttribute(i8, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(u8, 3, true)); g.setAttribute('tangent', new THREE.BufferAttribute(new Float32Array(this.t), 4)); g.setAttribute('aVen', new THREE.BufferAttribute(new Uint8Array(this.v), 1)); const o = new THREE.Mesh(g, m); o.castShadow = !!sombra; o.receiveShadow = true; return o; }
+  malha(m, sombra) {   // normais, cores e direções em bytes alinhados
+    const V = this.p.length / 3, p2 = new Float32Array(this.p), n2 = new Int8Array(V * 4), c2 = new Uint8Array(V * 4), t2 = new Int8Array(V * 4), ix = V > 65535 ? new Uint32Array(this.ix) : new Uint16Array(this.ix), n = this.n, c = this.c;
+    for (let j = 0; j < V; j++) { for (let q = 0; q < 3; q++) { n2[j * 4 + q] = Math.round(n[j * 3 + q] * 127); c2[j * 4 + q] = Math.min(255, Math.round(c[j * 3 + q] * 255)); t2[j * 4 + q] = Math.round(this.t[j * 4 + q] * 127); } c2[j * 4 + 3] = 255; t2[j * 4 + 3] = this.v[j] ? 127 : 0; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p2, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n2, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c2, 4, true)); g.setAttribute('tangent', new THREE.BufferAttribute(t2, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const o = new THREE.Mesh(g, m); o.castShadow = !!sombra; o.receiveShadow = true; return o;
+  }
 }
 const CASA_VEN = [0x2f5d46, 0x24486b, 0x6e2f2a, 0x5b3d28, 0x3b6f73, 0x44603a, 0x7a5a33], CASA_POR = [0x5a3420, 0x6b2f24, 0x2f4d3d, 0x2b4460, 0x4a2e1b];
 let casaN = 0;
@@ -829,8 +838,8 @@ function casarao(w, d, floors, wall, oculta = [0, 0]) {   // oculta: lados encos
   // moldura, cornija, pilastras e soco nas três faces visíveis: P(face) devolve a função que põe peças na parede
   const faces = [{ L: w, m: null, frente: true }, { lado: 1, esc: oculta[1],  L: d, m: new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(hx, 0, -d / 2) }, { lado: -1, esc: oculta[0],  L: d, m: new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(-hx, 0, -d / 2) }];
   for (const F of faces) {
-    const a = F.m ? new CasaPecas() : A, b = F.m ? new CasaPecas() : B, vl = [], vo = [], L = F.L, e = L / 2;
-    if (F.esc) { const o = new CasaPecas(); o.box(L + 0.80, 0.16, 0.44, TR, 0, h - 0.05, 0.22); o.box(L + 1.0, 0.10, 0.56, TR, 0, h + 0.08, 0.28); const cc = [o]; for (const src of cc) { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(src.p, 3)); t.setAttribute('normal', new THREE.Float32BufferAttribute(src.n, 3)); t.applyMatrix4(F.m); A.geo(t, TR); } continue; }
+    const a = F.m ? new CasaPecas() : A, b = F.m ? new CasaPecas() : B, _p = (a.perto = b), vl = [], vo = [], L = F.L, e = L / 2;
+    if (F.esc) { const o = new CasaPecas(); o.box(L + 0.80, 0.16, 0.44, TR, 0, h - 0.05, 0.22); o.box(L + 1.0, 0.10, 0.56, TR, 0, h + 0.08, 0.28); const cc = [o]; for (const src of cc) { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(src.p, 3)); t.setAttribute('normal', new THREE.Float32BufferAttribute(src.n, 3)); t.setIndex(src.ix); t.applyMatrix4(F.m); A.geo(t, TR); } continue; }
     a.box(L + 0.12, 0.62, 0.07, pick2([0x8b8378, 0x7b746b]), 0, 0.31, 0.035); a.box(L + 0.16, 0.07, 0.11, TR, 0, 0.655, 0.05, .95);
     a.box(L + 0.30, 0.20, 0.17, TR, 0, h - 0.56, 0.08); a.box(L + 0.46, 0.14, 0.28, TR, 0, h - 0.20, 0.14); a.box(L + 0.80, 0.16, 0.44, TR, 0, h - 0.05, 0.22); a.box(L + 1.0, 0.10, 0.56, TR, 0, h + 0.08, 0.28);
     for (let x = -e + 0.22; x < e; x += 0.42) b.box(0.17, 0.20, 0.17, TR, x, h - 0.365, 0.10, .97);
@@ -866,7 +875,7 @@ function casarao(w, d, floors, wall, oculta = [0, 0]) {   // oculta: lados encos
       }
     }
     if (F.frente) { const sx = r() < 0.5 ? -1 : 1; const c = new THREE.CylinderGeometry(0.045, 0.045, h - 0.5, 7); c.translate(sx * (e - 0.62), (h - 0.5) / 2 + 0.1, 0.09); b.geo(c, 0xc9c4b8); }   // condutor de água
-    if (F.m) for (const [src, dst] of [[a, A], [b, B]]) { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(src.p, 3)); t.setAttribute('normal', new THREE.Float32BufferAttribute(src.n, 3)); t.applyMatrix4(F.m); for (const x of t.attributes.position.array) dst.p.push(x); for (const x of t.attributes.normal.array) dst.n.push(x); for (const x of src.c) dst.c.push(x); for (const x of src.v) { dst.v.push(x); dst.t.push(F.lado, 0, 0, 1); } }
+    if (F.m) for (const [src, dst] of [[a, A], [b, B]]) { const ini = dst.p.length / 3; for (const q of src.ix) dst.ix.push(ini + q); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(src.p, 3)); t.setAttribute('normal', new THREE.Float32BufferAttribute(src.n, 3)); t.applyMatrix4(F.m); for (const x of t.attributes.position.array) dst.p.push(x); for (const x of t.attributes.normal.array) dst.n.push(x); for (const x of src.c) dst.c.push(x); for (const x of src.v) { dst.v.push(x); dst.t.push(F.lado, 0, 0, 1); } }
     for (const [src, dst] of [[vl, VL], [vo, VO]]) for (const v of src) { if (F.m) v.applyMatrix4(F.m); dst.push(v); }
   }
   // telhado de quatro águas com telhas em metros, espigões e beiral
@@ -874,7 +883,7 @@ function casarao(w, d, floors, wall, oculta = [0, 0]) {   // oculta: lados encos
   const tri = (P, eixo) => { const c = (p) => { const dd = eixo === 'z' ? Math.abs(p[2] - mz) : Math.abs(Math.abs(p[0]) - cu); return [(eixo === 'z' ? p[0] : p[2]) * 0.36, (p[1] - y0) / al * Math.hypot(al, eixo === 'z' ? dz : bx - cu) * 0.36]; }; for (const p of P) { tp.push(...p); tu.push(...c(p)); } };
   const a1 = [-bx, y0, z0], a2 = [bx, y0, z0], a3 = [bx, y0, z1], a4 = [-bx, y0, z1], c1 = [-cu, top, mz], c2 = [cu, top, mz];
   tri([a1, a2, c2, a1, c2, c1], 'z'); tri([a3, a4, c1, a3, c1, c2], 'z'); tri([a2, a3, c2], 'x'); tri([a4, a1, c1], 'x');
-  A.dir = [0, 0, 0]; B.dir = [0, 0, 0];
+  A.perto = null; A.dir = [0, 0, 0]; B.dir = [0, 0, 0];
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tu, 2)); tg.computeVertexNormals();
   const telh = new THREE.Mesh(tg, roofMat); telh.castShadow = true; telh.receiveShadow = true; g.add(telh);
   const TE = 0xa8522f, cume = (p, q) => { const v = new THREE.Vector3(...q).sub(new THREE.Vector3(...p)), L = v.length(); if (L < 0.1) return; const c = new THREE.CylinderGeometry(0.13, 0.13, L, 7); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())); c.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 0.02, (p[2] + q[2]) / 2); A.geo(c, TE); };
@@ -13442,18 +13451,19 @@ function juntar(raiz, lista) {
   }
   for (const b of B.values()) {
     if (b.l.length < 2) continue;
-    const P = new Float32Array(b.n * 3), Q = new Int8Array(b.n * 3), C = new Uint8Array(b.n * 3); let w = 0;
+    let nv = 0; for (const o of b.l) nv += o.geometry.attributes.position.count;
+    const P = new Float32Array(nv * 3), Q = new Int8Array(nv * 4), C = new Uint8Array(nv * 4).fill(255), IX = nv > 65535 ? new Uint32Array(b.n) : new Uint16Array(b.n); let w = 0, wi = 0;
     for (const o of b.l) {
-      const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, c = o.material.vertexColors && g.attributes.color, ix = g.index, q = ix ? ix.count : p.count, k = o.material.color;
+      const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, c = o.material.vertexColors && g.attributes.color, ix = g.index, q = ix ? ix.count : p.count, k = o.material.color, ini = w;
       M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M); const inverte = M.determinant() < 0;
-      for (let i = 0; i < q; i++) {
-        const ii = inverte ? i - (i % 3) + [0, 2, 1][i % 3] : i, j = ix ? ix.getX(ii) : ii;
-        v.fromBufferAttribute(p, j).applyMatrix4(M); P[w] = v.x; P[w + 1] = v.y; P[w + 2] = v.z;
-        v.fromBufferAttribute(n, j).applyMatrix3(N3).normalize(); Q[w] = v.x * 127; Q[w + 1] = v.y * 127; Q[w + 2] = v.z * 127;
-        C[w] = Math.min(255, Math.round(255 * k.r * (c ? c.getX(j) : 1))); C[w + 1] = Math.min(255, Math.round(255 * k.g * (c ? c.getY(j) : 1))); C[w + 2] = Math.min(255, Math.round(255 * k.b * (c ? c.getZ(j) : 1))); w += 3;
+      for (let i = 0; i < q; i++) { const ii = inverte ? i - (i % 3) + [0, 2, 1][i % 3] : i; IX[wi++] = ini + (ix ? ix.getX(ii) : ii); }
+      for (let j = 0; j < p.count; j++, w++) {
+        v.fromBufferAttribute(p, j).applyMatrix4(M); P[w * 3] = v.x; P[w * 3 + 1] = v.y; P[w * 3 + 2] = v.z;
+        v.fromBufferAttribute(n, j).applyMatrix3(N3).normalize(); Q[w * 4] = v.x * 127; Q[w * 4 + 1] = v.y * 127; Q[w * 4 + 2] = v.z * 127;
+        C[w * 4] = Math.min(255, Math.round(255 * k.r * (c ? c.getX(j) : 1))); C[w * 4 + 1] = Math.min(255, Math.round(255 * k.g * (c ? c.getY(j) : 1))); C[w * 4 + 2] = Math.min(255, Math.round(255 * k.b * (c ? c.getZ(j) : 1)));
       }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(IX, 1));
     const me = new THREE.Mesh(g, juntaMat(b.t)); me.castShadow = b.s; me.receiveShadow = true; raiz.add(me);
     for (const o of b.l) o.parent.remove(o);
   }
