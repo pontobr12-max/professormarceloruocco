@@ -5885,7 +5885,7 @@ function updateFX(dt) {
 
   const fc = scene.fog.color.set(0x070b16).lerp(_c.set(0x9fcdf0), day).lerp(_c.set(0xe8925e), dusk * 0.7).lerp(_c.set(0xc86f9c), dusk * 0.28);   // laranja → rosa no fim de tarde
   fc.lerp(_c.set(0x6c7783).multiplyScalar(0.25 + 0.75 * day), w * 0.6);
-  scene.fog.near = 80 - 40 * w; scene.fog.far = 240 - 100 * w;
+  scene.fog.near = (GRAF === 0 ? 70 : 80) - 40 * w; scene.fog.far = (GRAF === 0 ? 195 : 240) - 80 * w;
   renderer.toneMappingExposure = 0.66 + 0.6 * (1 - day);
 
   const envI = 0.12 + 0.9 * day * (1 - 0.4 * w) + 0.25 * w;
@@ -5902,7 +5902,7 @@ function updateFX(dt) {
   for (const m of winMats) m.emissiveIntensity = 2.4 * night;
   _c.set(0x1a2238).lerp(CW, day).lerp(CD, dusk * 0.5).lerp(CG, w * 0.7);
   for (const s of clouds) { s.position.x += dt * 2; if (s.position.x > 400) s.position.x = -400; s.material.color.copy(_c); s.material.opacity = 0.9 - 0.3 * night; }
-  haloMat.opacity = 0.9 * night;
+  haloMat.opacity = 0.9 * night; haloMat.visible = night > 0.02; levezaQuadro();
   updateSmoke(dt, day);
   grade.uniforms.uTime.value += dt; grade.uniforms.uSpd.value = spdN * spdN;
 
@@ -8409,7 +8409,7 @@ function frame() {
   else updatePlayer(dt);
   if (out) for (const c of cars) if (c !== driving && !c.ai) updateCar(c, dt, false);
 
-  for (const bg of blockGroups) bg.visible = bg.userData.z !== -30 && (bg.userData.x - camera.position.x) ** 2 + (bg.userData.z - camera.position.z) ** 2 < 280 * 280;   // fileira do rio (z=-30) fica sempre vazia
+  for (const bg of blockGroups) bg.visible = bg.userData.z !== -30 && (bg.userData.x - camera.position.x) ** 2 + (bg.userData.z - camera.position.z) ** 2 < (GRAF === 0 ? 225 * 225 : 280 * 280);   // fileira do rio (z=-30) fica sempre vazia
   if (out) updatePeds(dt);
   updateBeach(dt);
   if (out) updateTraffic(dt);
@@ -13411,9 +13411,63 @@ function m27Iniciar() {
     } else setTimeout(() => toast('🏠 Esta é a sua casa, a antiga Casa Mocca, em frente à Matriz'), 1500);
     if (!CID) toast('🏝️ ' + m27Nome(MUNDO));
   } catch (err) { report(err); }
-  M27.pronto = true;
+  m27Junta(); M27.pronto = true;
   setInterval(() => m27Guardar(), 15000);
   addEventListener('pagehide', () => { if (!M27.saindo) m27Guardar(); });
   if (parent !== window) { startEl.style.display = 'none'; window.focus(); }
   let n = 0; (function espera() { if (++n < 4) return requestAnimationFrame(espera); if (parent !== window) parent.postMessage({ mc27: 'pronto', mundo: MUNDO }, location.origin); })();
+}
+
+/* ===== MOCOCITY 2027 · MENOS DESENHOS POR QUADRO =====
+   Cada quadra vira poucas malhas: peças de cor lisa vão para uma malha só, com a cor em cada ponto. */
+const juntaM = {};
+function juntaMat(tipo, som) {
+  if (juntaM[tipo]) return juntaM[tipo];
+  let m; if (tipo === 'metal') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.7, envMapIntensity: 0.9 });
+  else if (GRAF === 0) { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = ambLeve; m.customProgramCacheKey = () => 'junta27'; }
+  else m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  return (juntaM[tipo] = m);
+}
+const _semHook = THREE.Material.prototype.onBeforeCompile;
+function juntaLisa(m) {   // material de cor lisa, que nunca muda?
+  return m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial) && !m.map && !m.normalMap && !m.alphaMap && !m.bumpMap && !m.emissiveMap && !m.transparent && m.visible && m.side === THREE.FrontSide && m.onBeforeCompile === _semHook && !(m.emissive && m.emissive.getHex()) && !winMats.includes(m) && !m.wireframe && !m.alphaTest;
+}
+function juntar(raiz, lista) {
+  raiz.updateMatrixWorld(true);
+  const B = new Map(), inv = new THREE.Matrix4().copy(raiz.matrixWorld).invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3();
+  const usa = lista || []; if (!lista) raiz.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.children.length) usa.push(o); });
+  for (const o of usa) {
+    if (Array.isArray(o.material) || !juntaLisa(o.material) || !o.geometry.attributes.normal || !o.visible) continue;
+    const k = (o.material.metalness > 0.5 ? 'metal' : 'fosco') + (o.castShadow ? 1 : 0); let b = B.get(k); if (!b) B.set(k, b = { t: k.slice(0, 5), s: o.castShadow, l: [], n: 0 }); b.l.push(o); b.n += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
+  }
+  for (const b of B.values()) {
+    if (b.l.length < 2) continue;
+    const P = new Float32Array(b.n * 3), Q = new Int8Array(b.n * 3), C = new Uint8Array(b.n * 3); let w = 0;
+    for (const o of b.l) {
+      const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, c = o.material.vertexColors && g.attributes.color, ix = g.index, q = ix ? ix.count : p.count, k = o.material.color;
+      M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M); const inverte = M.determinant() < 0;
+      for (let i = 0; i < q; i++) {
+        const ii = inverte ? i - (i % 3) + [0, 2, 1][i % 3] : i, j = ix ? ix.getX(ii) : ii;
+        v.fromBufferAttribute(p, j).applyMatrix4(M); P[w] = v.x; P[w + 1] = v.y; P[w + 2] = v.z;
+        v.fromBufferAttribute(n, j).applyMatrix3(N3).normalize(); Q[w] = v.x * 127; Q[w + 1] = v.y * 127; Q[w + 2] = v.z * 127;
+        C[w] = Math.min(255, Math.round(255 * k.r * (c ? c.getX(j) : 1))); C[w + 1] = Math.min(255, Math.round(255 * k.g * (c ? c.getY(j) : 1))); C[w + 2] = Math.min(255, Math.round(255 * k.b * (c ? c.getZ(j) : 1))); w += 3;
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true));
+    const me = new THREE.Mesh(g, juntaMat(b.t)); me.castShadow = b.s; me.receiveShadow = true; raiz.add(me);
+    for (const o of b.l) o.parent.remove(o);
+  }
+}
+function m27Junta() {
+  if (!CID) return;
+  for (const g of blockGroups) { try { juntar(g); mergeGroup(g); g.updateMatrixWorld(true); g.matrixWorldAutoUpdate = false; } catch (e) { report(e); } }
+  // sebes e canteiros soltos na cena, por trecho de 60 m
+  try {
+    const cel = new Map(); for (const o of scene.children) if (o.isMesh && !o.children.length && o.geometry.type === 'BoxGeometry' && o.material.color && [0x3d7a3a, 0x4a7a3a].includes(o.material.color.getHex()) && juntaLisa(o.material)) { const k = Math.round(o.position.x / 60) + '|' + Math.round(o.position.z / 60); (cel.get(k) || cel.set(k, []).get(k)).push(o); }
+    for (const l of cel.values()) if (l.length > 1) { const g = new THREE.Group(); g.position.set(l[0].position.x, 0, l[0].position.z); scene.add(g); juntar(g, l); }
+  } catch (e) { report(e); }
+}
+function levezaQuadro() {   // quem está escondido não gasta conta
+  for (const p of peds) p.g.matrixWorldAutoUpdate = p.g.visible;
+  for (const t of traffic) t.group.matrixWorldAutoUpdate = t.group.visible;
 }
