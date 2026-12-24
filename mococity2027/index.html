@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mococity 2027</title>
-<meta name="description" content="Mococity 2027: a cidade de Mococa e quatro ilhas em cinco jogos ligados por pontes.">
+<meta name="description" content="Mococity 2027: a cidade e quatro ilhas em cinco jogos ligados por pontes.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%89%3C/text%3E%3C/svg%3E">
 
-<link rel="preload" as="script" href="jogo.js?v=5" crossorigin>
+<link rel="preload" as="script" href="jogo.js?v=6" crossorigin>
 <style>
 :root { --noite: #10243a; --creme: #fff4dc; --telha: #d9532c; --ouro: #ffc64a; }
 * { box-sizing: border-box; }
@@ -42,7 +42,7 @@ kbd { font: 700 12px ui-monospace, Consolas, monospace; background: var(--creme)
 <div class="tela" id="menu">
   <div class="caixa">
     <h1>Mococity <span>2027</span></h1>
-    <p class="sub">Explore Mococa a pé ou de carro e cruze as pontes: cada ilha é um jogo próprio, que liga quando você chega e desliga quando você sai.</p>
+    <p class="sub">Explore a cidade a pé ou de carro e cruze as pontes: cada ilha é um jogo próprio, que liga quando você chega e desliga quando você sai.</p>
     <div class="acoes">
       <button id="continuar" hidden>Continuar</button>
       <button id="novo">Jogar</button>
@@ -52,11 +52,11 @@ kbd { font: 700 12px ui-monospace, Consolas, monospace; background: var(--creme)
     <p class="teclas"><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular · <kbd>F</kbd> carro · <kbd>E</kbd> falar · <kbd>J</kbd> GPS · <kbd>Z</kbd> mapa · <kbd>K</kbd> rádio · <kbd>M</kbd> som · <kbd>C</kbd> cor do carro</p>
   </div>
 </div>
-<div class="tela fora" id="passa"><div class="caixa"><h2 id="onde">Mococa</h2><p id="aviso">Ligando este jogo…</p><div class="ponte"><i>🚗</i></div></div></div>
+<div class="tela fora" id="passa"><div class="caixa"><h2 id="onde">Mococity</h2><p id="aviso">Ligando este jogo…</p><div class="ponte"><i>🚗</i></div></div></div>
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); }, quadro = null, vigia = 0;
-  var NOMES = { mococa: 'Mococa', cafe: 'Ilha do Café', rally: 'Ilha do Rally', tesouro: 'Ilha da Lagoa', vulcao: 'Ilha do Vulcão' };
+  var NOMES = { mococa: 'Mococity', cafe: 'Ilha do Café', rally: 'Ilha do Rally', tesouro: 'Ilha da Lagoa', vulcao: 'Ilha do Vulcão' };
   function guardado() { try { var e = JSON.parse(localStorage.getItem('mococity2027')); return e && NOMES[e.mundo] ? e : null; } catch (_) { return null; } }
   function graf(v) { try { if (v) localStorage.setItem('mococity2027_graf', v); return localStorage.getItem('mococity2027_graf') || 'auto'; } catch (_) { return v || 'auto'; } }
   function abrir(mundo, novo) {

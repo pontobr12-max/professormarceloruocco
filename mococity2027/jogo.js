@@ -17,7 +17,7 @@ const M27_ARG = new URLSearchParams(location.search);
 const MUNDO = ['cafe', 'rally', 'tesouro', 'vulcao'].includes(M27_ARG.get('mundo')) ? M27_ARG.get('mundo') : 'mococa';
 const CID = MUNDO === 'mococa';
 const M27_ESTADO = (() => { try { return M27_ARG.get('novo') ? null : JSON.parse(localStorage.getItem('mococity2027')); } catch (_) { return null; } })();
-// Fora de Mococa, o que é da cidade é calculado (nomes, endereços), mas não entra na cena.
+// Fora de Mococity, o que é da cidade é calculado (nomes, endereços), mas não entra na cena.
 let FASE_CIDADE = false;
 class Cena extends THREE.Scene { add(...o) { if (FASE_CIDADE && !CID) return this; return super.add(...o); } }
 const faseCidade = (v) => { FASE_CIDADE = v; };
@@ -303,7 +303,7 @@ let NE_PLACE = () => null;
    Cada ilha vizinha: 60% disso = 1,525 km². Raio R0 calculado para bater a área exata.
    Coordenadas do mundo de MocoCity; nas ilhas, o centro da ilha é a origem e o nível do mar é y = 0. */
 const ILHA_AREA_PRINCIPAL = 2542467;
-const ILHA_GAP = 160;          // largura do canal entre a costa de Mococa e a costa da ilha (comprimento da travessia)
+const ILHA_GAP = 160;          // largura do canal entre a costa de Mococity e a costa da ilha (comprimento da travessia)
 const ILHA_DECK = 2.2;         // altura do tabuleiro da ponte acima do mar
 const ILHA_LARG = 10;          // largura da ponte
 const ILHAS = [
@@ -331,7 +331,7 @@ function ilhaNoise(x, z, s) {
 function ilhaFbm(x, z, s) { return ilhaNoise(x, z, s) * 0.6 + ilhaNoise(x * 2.1, z * 2.1, s + 7) * 0.28 + ilhaNoise(x * 4.3, z * 4.3, s + 13) * 0.12; }
 const ilhaSm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// direção da ponte vista do centro da ilha (aponta para Mococa) e geometria da travessia
+// direção da ponte vista do centro da ilha (aponta para Mococity) e geometria da travessia
 function ilhaPonte(I) {
   const thB = I.dir + Math.PI, ri = ilhaR(I, thB);
   return { thB, ri, ux: Math.cos(thB), uz: Math.sin(thB) };
@@ -367,7 +367,7 @@ function ilhaHBase(I, x, z) {
 }
 function ilhaFazenda(I) { const P = ilhaPonte(I); return { x: P.ux * (P.ri - 300), z: P.uz * (P.ri - 300) }; }
 
-// perfil da ponte: t = metros desde o começo (em terra, lado de Mococa) até o fim (em terra, lado da ilha)
+// perfil da ponte: t = metros desde o começo (em terra, lado de Mococity) até o fim (em terra, lado da ilha)
 function ilhaPonteLen() { return ILHA_GAP + 42; }
 function ilhaPonteY(t, L, y0, y1) {
   const R = 26;
@@ -433,12 +433,12 @@ function ilhaMainF(x, z) {
 }
 function ilhaMainR(th, F) { const c = Math.cos(th), s = Math.sin(th); let lo = 0, hi = 2000; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ilhaMainF(m * c, m * s) < F) lo = m; else hi = m; } return (lo + hi) / 2; }
 const ILHA_SEA_MAIN = -0.35;   // nível do mar em MocoCity
-// ponte no mundo de MocoCity: A = cabeceira em Mococa (na areia), B = cabeceira na ilha; y0/y1 relativos ao mar
+// ponte no mundo de MocoCity: A = cabeceira em Mococity (na areia), B = cabeceira na ilha; y0/y1 relativos ao mar
 function ilhaPonteGeo(I) {
   const ux = Math.cos(I.dir), uz = Math.sin(I.dir), r0 = ilhaMainR(I.dir, 690), P = ilhaPonte(I);
   const Ax = ux * r0, Az = uz * r0, Bx = I.cx + P.ux * (P.ri - 20), Bz = I.cz + P.uz * (P.ri - 20);
   const L = Math.hypot(Bx - Ax, Bz - Az);
-  const y0 = (-0.03 - 20 * 0.0072) - ILHA_SEA_MAIN;              // areia de Mococa em coastF = 690
+  const y0 = (-0.03 - 20 * 0.0072) - ILHA_SEA_MAIN;              // areia de Mococity em coastF = 690
   const y1 = ilhaH(I, P.ux * (P.ri - 20), P.uz * (P.ri - 20));     // areia da ilha
   return { Ax, Az, Bx, Bz, ux, uz, L, y0, y1, mid: L / 2 };
 }
@@ -446,7 +446,7 @@ function ilhaPonteGeo(I) {
 function ilhaPonteQ(G, x, z) { const dx = x - G.Ax, dz = z - G.Az; return { t: dx * G.ux + dz * G.uz, lat: -dx * G.uz + dz * G.ux }; }
 
 /* ===== rio de ponta a ponta, avenida marginal, estradas e área do grande marco de cada ilha =====
-   u = eixo do centro da ilha para a ponte (Mococa); v = eixo perpendicular. O rio corre ao longo de v. */
+   u = eixo do centro da ilha para a ponte (Mococity); v = eixo perpendicular. O rio corre ao longo de v. */
 const ILHA_LAY = {
   cafe:    { marco: 'faculdade', uF: -236, rect: [-440, -228, -125, 125], acesso: [[-200, 0], [-300, -78], [-400, 0]],
              lagos: [[-215, -215, 26]], belas: [['cachoeira', -228, -215, 46], ['ipes', -200, 210, 62]] },
@@ -569,7 +569,7 @@ function ilhaPiscinaD(xl, zl) {
 }
 let ILHA_MESH = false;   // true enquanto a malha do terreno é gerada (a piscina recebe uma folga por baixo do piso)
 
-// mar de Mococa: ondas mais calmas e água rasa perto das ilhas vizinhas
+// mar de Mococity: ondas mais calmas e água rasa perto das ilhas vizinhas
 const ILHAS_GLSL = (() => {
   const f = (v) => v.toFixed(4);
   let s = '\nfloat ilhaSD(vec2 p){ float best = -1e5; vec2 q; float th, r;';
@@ -1094,7 +1094,7 @@ function lampN(x, z) {
   const hs = new THREE.Sprite(haloMat); hs.scale.set(3.4, 3.4, 1); hs.position.set(x, 4.2, z); scene.add(hs);
 }
 
-// ===== MARCOS DE MOCOCA: pintura das fachadas (canvas), a partir das fotos =====
+// ===== MARCOS DE MOCOCITY: pintura das fachadas (canvas), a partir das fotos =====
 const LMP = (() => {
   const LITBUF = [];
   const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
@@ -1166,7 +1166,7 @@ const LMP = (() => {
       c.win(0.9, 1.35, 2.6, 3.2, { frame: olive, grille: 'lattice', fw: 0.3, glass: '#7b8a8f' }); c.win(wm - 3.6, 1.35, 2.6, 3.2, { frame: olive, grille: 'lattice', fw: 0.3, glass: '#7b8a8f' });
       c.rect(cx - 1.85, 0.95, 3.7, 4.4, olive); c.rect(cx - 1.55, 0.95, 3.1, 4.0, '#eaeadf'); c.win(cx - 1.35, 1.0, 2.7, 3.3, { frame: '#e2e4d8', grille: 'lattice', glass: '#6d7a80', fw: 0.05 }); c.line(cx, 1.0, cx, 4.3, '#cfd2c4', 0.05);
       c.rect(cx - 0.95, 5.55, 1.9, 1.3, '#1c2740'); g.strokeStyle = '#c9a84a'; g.lineWidth = 2; g.strokeRect((cx - 0.9) * c.S, H - 6.8 * c.S, 1.8 * c.S, 1.2 * c.S);
-      c.text('PREFEITURA', cx, 6.5, 0.2, '#e8dfb8', 'bold', 'center', 'sans-serif'); c.text('MUNICIPAL', cx, 6.15, 0.2, '#e8dfb8', 'bold', 'center', 'sans-serif'); c.text('DE MOCOCA', cx, 5.8, 0.2, '#e8dfb8', 'bold', 'center', 'sans-serif');
+      c.text('PREFEITURA', cx, 6.5, 0.2, '#e8dfb8', 'bold', 'center', 'sans-serif'); c.text('MUNICIPAL', cx, 6.15, 0.2, '#e8dfb8', 'bold', 'center', 'sans-serif'); c.text('DE MOCOCITY', cx, 5.8, 0.2, '#e8dfb8', 'bold', 'center', 'sans-serif');
       // pavimento superior
       c.win(0.9, 5.2, 2.7, 3.4, { frame: olive, grille: 'grid', nx: 4, ny: 7, glass: '#26323a', fw: 0.28, bar: '#e8e8e0' });
       c.win(cx - 1.75, 7.0, 3.5, 2.0, { frame: olive, grille: 'blind', fw: 0.28, glass: '#7b8a8f' }); c.win(wm - 3.6, 5.2, 2.7, 3.4, { frame: olive, grille: 'grid', nx: 3, ny: 6, glass: '#4b5762', fw: 0.28, bar: '#e8e8e0' });
@@ -1363,7 +1363,7 @@ const LMP = (() => {
   return { PAINT, EMI, ctx, MAL };
 })();
 
-// ===== MARCOS DE MOCOCA: construção 3D a partir das fotos (Etec, Tribunal, Prefeitura, Coreto, Escola, Matriz, Câmara) =====
+// ===== MARCOS DE MOCOCITY: construção 3D a partir das fotos (Etec, Tribunal, Prefeitura, Coreto, Escola, Matriz, Câmara) =====
 const LM = (() => {
   const PXM = 52, PI = Math.PI;
   const mk = (k, wm, hm, px = PXM) => {   // textura da fachada + mapa de luz noturna das janelas
@@ -1672,7 +1672,7 @@ const LM = (() => {
     for (const [x, z] of [[12, 24], [18, 24], [26, 24], [32, 24], [12, 36], [18, 36], [26, 36], [32, 36], [12, 12], [12, 48], [46, 12], [46, 48]]) royalPalm(x, z);
     for (const [x, z] of [[12, 12], [12, 48], [48, 12], [48, 48], [30, 12], [30, 48]]) lamp(x, z);
   }
-  // ---------- Casarões históricos: modelos dos arquivos "Casarões históricos" (5 tipos) e "Casarões de Mococa" (4 sobrados) ----------
+  // ---------- Casarões históricos: modelos dos arquivos "Casarões históricos" (5 tipos) e "Casarões de Mococity" (4 sobrados) ----------
   Acc.prototype.geo = function (g, c) { (this.m[c] = this.m[c] || []).push(g); };
   const prism = (w, h, dp) => { const g = new THREE.CylinderGeometry(1, 1, dp, 3); g.rotateX(-PI / 2); g.scale(w / 1.732, h / 1.5, 1); g.translate(0, h / 3, 0); return g; };   // frontão triangular, base em y=0
   const hipGeo = (w, h, d) => { const g = new THREE.ConeGeometry(0.7071, 1, 4); g.rotateY(PI / 4); g.scale(w, h, d); return g; };   // telhado de quatro águas
@@ -1870,7 +1870,7 @@ function shop(name, wall, w, d, floors, accent) {
 }
 SPECIALS['-90,-30,1,0'] = { name: 'Biblioteca Municipal', w: 16, h: 10, make: (w, d) => shop('Biblioteca Municipal', '#e9e4d4', w, d, 2, '#1d5f4a') };
 SPECIALS['-90,30,0,-1'] = { name: 'Quitanda do Zé', kind: 'quitanda', w: 12, h: 7, make: (w, d) => shop('Quitanda do Zé', '#b5cfa0', w, d, 1, '#2e7d32') };
-SPECIALS['-30,-30,1,0'] = { name: 'Banco Mococa', kind: 'banco', w: 12, h: 11, make: (w, d) => shop('Banco Mococa', '#e9e4d4', w, d, 2, '#12355b') };
+SPECIALS['-30,-30,1,0'] = { name: 'Banco Mococity', kind: 'banco', w: 12, h: 11, make: (w, d) => shop('Banco Mococity', '#e9e4d4', w, d, 2, '#12355b') };
 SPECIALS['30,-30,0,1'] = { name: 'Prefeitura Municipal', kind: 'prefeitura', w: 16, h: 11, make: (w, d) => LM.SPEC.prefeitura(w, d) };
 SPECIALS['-30,90,0,1'] = { name: 'Pensionato Dona Maria', kind: 'pensionato', w: 14, h: 11, make: (w, d) => shop('Pensionato Dona Maria', '#e8b8c0', w, d, 2, '#5a3a22') };
 SPECIALS['-90,30,0,1'] = { name: 'Bar do Tonico', kind: 'bar', w: 12, h: 7, make: (w, d) => shop('Bar do Tonico', '#a9c7d8', w, d, 1, '#b8541a') };
@@ -1882,14 +1882,14 @@ SPECIALS['30,-30,1,0'] = { name: 'Consultório Médico', kind: 'medico', w: 12, 
 SPECIALS['30,90,1,0'] = { name: 'Delegacia de Polícia', kind: 'delegacia', w: 14, h: 11, make: (w, d) => shop('Delegacia de Polícia', '#c9ced6', w, d, 2, '#14213d') };
 SPECIALS['90,-30,-1,0'] = { name: 'Lanchonete do Beto', kind: 'lanchonete', w: 12, h: 7, make: (w, d) => shop('Lanchonete do Beto', '#f2c98a', w, d, 1, '#e8452c') };
 SPECIALS['90,30,0,1'] = { name: 'Agência dos Correios', kind: 'correios', w: 14, h: 7, make: (w, d) => shop('Agência dos Correios', '#f7d54a', w, d, 1, '#0a3d91') };
-SPECIALS['90,-30,0,-1'] = { name: 'Rádio Mococa FM', kind: 'radio', w: 12, h: 21, make: (w, d) => {
-  const g = shop('Rádio Mococa FM', '#e6e0ee', w, d, 2, '#6a1b9a');
+SPECIALS['90,-30,0,-1'] = { name: 'Rádio Dulce', kind: 'radio', w: 12, h: 21, make: (w, d) => {
+  const g = shop('Rádio Dulce', '#e6e0ee', w, d, 2, '#6a1b9a');
   const mm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 8, 8), mat(0x888888)); mm.position.set(w * 0.3, 16.4, -d / 2); mm.castShadow = true;
   const bl = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); bl.material.color.setRGB(3, 0.2, 0.2); bl.position.set(w * 0.3, 20.6, -d / 2);
   g.add(mm, bl); return g;
 } };   // meia-largura da quadra útil (calçada de 3 m até a rua)
 /* =========================================================
-   RUA COMERCIAL DE MOCOCA (38 lojas: as 19 do artefato "Rua Comercial de Mococa" + 19 novas, cada uma com o TRIPLO do tamanho)
+   RUA COMERCIAL DE MOCOCITY (38 lojas: as 19 do artefato "Rua Comercial de Mococity" + 19 novas, cada uma com o TRIPLO do tamanho)
    R. Sete de Setembro: 3 lojas por frente de quadra, em 13 frentes. Lojas ilustrativas.
    ========================================================= */
 {
@@ -1983,7 +1983,7 @@ const DEFS = [
     facade: 0x7cc242, trim: 0xffffff, bulk: 0x569a2b, inner: 0xf3ffe0, floor: 0xe8efcf, awning: [0x5aa02c, 0xf6ffe0],
     sign: { font: 'Fredoka', weight: 600, size: 104, bg: '#d8f26a', fg: '#2f6a12', line: '#5aa02c', upper: false },
     chalk: 'Limonada · Laranja' },
-  { id: 'e1', cat: 'eletro', name: 'Eletro Mococa', signSub: 'ELETRODOMÉSTICOS', styleLabel: 'Azul',
+  { id: 'e1', cat: 'eletro', name: 'Eletro Mococity', signSub: 'ELETRODOMÉSTICOS', styleLabel: 'Azul',
     desc: 'Fachada azul com toldo, geladeiras e máquinas de lavar ao fundo, TVs ligadas na parede e na vitrine.',
     tags: ['Geladeiras', 'TVs na vitrine', 'Máquinas de lavar'],
     facade: 0x2b5db8, trim: 0xffffff, bulk: 0x1d3f82, inner: 0xe8eefb, floor: 0xcfd3d9, awning: [0x2b5db8, 0xffffff],
@@ -2759,7 +2759,7 @@ const rioBad = (x, z, lim = 50) => rioDist(x, z) < lim;
     pm(0x444444, 0.4, 8, 0.4, -10.5, 4, 8); pm(cor, 3.4, 2.2, 0.3, -10.5, 7.5, 8); col(-10.5, 8, 0.4, 0.4);   // totem de preços
     label('⛽ ' + nome, cx, 10, cz);
   };
-  posto(262, 26, -1, 'Posto Mococa', 0xd62828);
+  posto(262, 26, -1, 'Posto Mococity', 0xd62828);
   posto(-262, 26, -1, 'Posto Café', 0x2b7bd6);
 }
 // ===== ILHA: praia em volta de tudo e mar além (ondas animadas) =====
@@ -2883,7 +2883,7 @@ faseCidade(true);
     g.fillStyle = '#1e6f3e'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
     g.fillStyle = '#fff'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('BEM-VINDO A MOCOCA · CENTRO', w / 2, h / 2);
+    g.fillText('BEM-VINDO A MOCOCITY · CENTRO', w / 2, h / 2);
   });
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const sign = new THREE.Group();
@@ -3786,18 +3786,18 @@ const SN = ['Andrade', 'Souza', 'Lima', 'Costa', 'Silva', 'Ferreira', 'Moreira',
 let sni = 0;
 const MN = ['João', 'Pedro', 'Carlos', 'Paulo', 'Marcos', 'Luiz', 'Sérgio', 'Fábio', 'Gustavo', 'Rodrigo', 'André', 'Tiago', 'Mateus', 'Daniel', 'Vitor', 'Alberto', 'Nelson', 'Cido', 'Jair', 'Osvaldo'];
 const FNs = ['Ana', 'Rita', 'Sônia', 'Carla', 'Beatriz', 'Elaine', 'Vera', 'Cristina', 'Aline', 'Bianca', 'Denise', 'Eliane', 'Fátima', 'Gisele', 'Isabela', 'Jussara', 'Kátia', 'Luana', 'Mônica', 'Nair', 'Olívia', 'Regina', 'Tereza', 'Zilda'];
-const JOBS = [['Pedreiro', 'Construtora Silva'], ['Motorista de ônibus', 'Viação Mococa'], ['Cabeleireiro(a)', 'Salão Beleza Pura'], ['Mecânico', 'Oficina do Cido'], ['Padeiro(a)', 'Padaria Pão Quente'], ['Costureiro(a)', 'Ateliê da Dona Rosa'], ['Agricultor', 'Sítio Boa Esperança'], ['Eletricista', 'Autônomo'], ['Vendedor(a)', 'Mercadinho Bom Preço'], ['Faxineiro(a)', 'Prefeitura Municipal'], ['Garçom', 'Bar do Tonico'], ['Balconista', 'Farmácia Saúde'], ['Atendente', 'Lanchonete do Beto'], ['Zelador(a)', 'Escola Barão de Monte Santo'], ['Cozinheiro(a)', 'Etec Francisco Garcia'], ['Auxiliar', 'Quitanda do Zé'], ['Auxiliar', 'Banco Mococa'], ['Auxiliar', 'Pensionato Dona Maria'], ['Auxiliar', 'Agência dos Correios'], ['Auxiliar', 'Rádio Mococa FM']];
+const JOBS = [['Pedreiro', 'Construtora Silva'], ['Motorista de ônibus', 'Viação Mococity'], ['Cabeleireiro(a)', 'Salão Beleza Pura'], ['Mecânico', 'Oficina do Cido'], ['Padeiro(a)', 'Padaria Pão Quente'], ['Costureiro(a)', 'Ateliê da Dona Rosa'], ['Agricultor', 'Sítio Boa Esperança'], ['Eletricista', 'Autônomo'], ['Vendedor(a)', 'Mercadinho Bom Preço'], ['Faxineiro(a)', 'Prefeitura Municipal'], ['Garçom', 'Bar do Tonico'], ['Balconista', 'Farmácia Saúde'], ['Atendente', 'Lanchonete do Beto'], ['Zelador(a)', 'Escola Barão de Monte Santo'], ['Cozinheiro(a)', 'Etec Francisco Garcia'], ['Auxiliar', 'Quitanda do Zé'], ['Auxiliar', 'Banco Mococity'], ['Auxiliar', 'Pensionato Dona Maria'], ['Auxiliar', 'Agência dos Correios'], ['Auxiliar', 'Rádio Dulce']];
 const ROLES = [
-  ['Quitandeiro', 'José', 'm', 52, 'Quitandeiro', 'Quitanda do Zé'], ['Caixa do banco', 'Marta', 'f', 34, 'Caixa de banco', 'Banco Mococa'], ['Caixa do banco', 'Rafael', 'm', 29, 'Caixa de banco', 'Banco Mococa'],
+  ['Quitandeiro', 'José', 'm', 52, 'Quitandeiro', 'Quitanda do Zé'], ['Caixa do banco', 'Marta', 'f', 34, 'Caixa de banco', 'Banco Mococity'], ['Caixa do banco', 'Rafael', 'm', 29, 'Caixa de banco', 'Banco Mococity'],
   ['Funcionário da prefeitura', 'Antônio', 'm', 47, 'Funcionário público', 'Prefeitura Municipal'], ['Dona Maria', 'Maria', 'f', 63, 'Dona do pensionato', 'Pensionato Dona Maria'], ['Dono do bar', 'Tonico', 'm', 58, 'Dono do bar', 'Bar do Tonico'],
   ['Padre', 'Padre Joaquim', 'm', 55, 'Padre', 'Igreja do Rosário', 1], ['Tia Lúcia', 'Tia Lúcia', 'f', 41, 'Professora', 'Escola Barão de Monte Santo', 1], ['Seu Ney (Diretor)', 'Seu Ney', 'm', 57, 'Diretor', 'Escola Barão de Monte Santo', 1],
   ['Atendente', 'Camila', 'f', 27, 'Atendente dos Correios', 'Agência dos Correios'], ['Atendente', 'Bruno', 'm', 31, 'Atendente dos Correios', 'Agência dos Correios'], ['Seu Carteiro', 'Seu Valdir', 'm', 45, 'Carteiro', 'Agência dos Correios'],
-  ['Locutor', 'Wagner', 'm', 38, 'Locutor', 'Rádio Mococa FM'], ['Técnico de som', 'Diego', 'm', 30, 'Técnico de som', 'Rádio Mococa FM'], ['Farmacêutica', 'Fernanda', 'f', 36, 'Farmacêutica', 'Farmácia Saúde'],
+  ['Locutor', 'Wagner', 'm', 38, 'Locutor', 'Rádio Dulce'], ['Técnico de som', 'Diego', 'm', 30, 'Técnico de som', 'Rádio Dulce'], ['Farmacêutica', 'Fernanda', 'f', 36, 'Farmacêutica', 'Farmácia Saúde'],
   ['Caixa', 'Sandra', 'f', 40, 'Caixa do mercadinho', 'Mercadinho Bom Preço'], ['Repositor', 'Lucas', 'm', 22, 'Repositor', 'Mercadinho Bom Preço'], ['Dra. Aglaupi', 'Dra. Aglaupi Luise Pires', 'f', 38, 'Médica', 'Consultório Médico', 1], ['Guto (Circus)', 'Guto', 'm', 42, 'Dono da Circus Produtora', 'Circus Produtora', 1], ['Produtora Athina', 'Athina Laura Pires', 'f', 35, 'Produtora da Circus', 'Circus Produtora', 1], ['Produtora Clarice', 'Clarice Meirelles', 'f', 33, 'Produtora da Circus', 'Circus Produtora', 1],
   ['Recepcionista', 'Patrícia', 'f', 33, 'Recepcionista', 'Consultório Médico'], ['Policial', 'Sargento Ricardo', 'm', 41, 'Policial', 'Delegacia de Polícia'], ['Escrivão', 'Eduardo', 'm', 38, 'Escrivão', 'Delegacia de Polícia'],
   ['Chapeiro', 'Beto', 'm', 35, 'Dono e chapeiro', 'Lanchonete do Beto'], ['Prof. Marketing', 'Juliana', 'f', 39, 'Professora de Marketing', 'Etec Francisco Garcia'], ['Prof. Administração', 'Roberto', 'm', 50, 'Professor de Administração', 'Etec Francisco Garcia'],
   ['Prof. Contabilidade', 'Cláudia', 'f', 46, 'Professora de Contabilidade', 'Etec Francisco Garcia'], ['Prof. Jurídico', 'Henrique', 'm', 52, 'Professor de Direito', 'Etec Francisco Garcia'], ['Prof. RH', 'Simone', 'f', 44, 'Professora de Recursos Humanos', 'Etec Francisco Garcia'],
-  ['Secretaria', 'Marlene', 'f', 55, 'Secretária', 'Etec Francisco Garcia'], ['Vendedora de suco', 'Rita', 'f', 49, 'Vendedora de suco', 'Barraca de Suco'], ['Prefeito', 'Eduardo', 'm', 52, 'Prefeito', 'Prefeitura Municipal'], ['Diretor Etec', 'Sr. Naider', 'm', 48, 'Diretor da Etec', 'Etec Francisco Garcia'], ['Juiz', 'Dr. Heitor', 'm', 56, 'Juiz de Direito', 'Tribunal de Justiça', 1], ['Escrevente', 'Sandra', 'f', 38, 'Escrevente judiciária', 'Tribunal de Justiça', 1], ['Promotor', 'Dr. Rodrigo', 'm', 44, 'Promotor de Justiça', 'Tribunal de Justiça', 1], ['Presidente da Câmara', 'Vereador Jorge', 'm', 58, 'Presidente da Câmara', 'Câmara Municipal', 1], ['Vereador', 'Vereador Luiz', 'm', 51, 'Vereador', 'Câmara Municipal', 1], ['Vereador', 'Vereadora Beatriz', 'f', 47, 'Vereadora', 'Câmara Municipal', 1], ['Vereador', 'Vereador Marcos', 'm', 53, 'Vereador', 'Câmara Municipal', 1], ['Médico', 'Dr. Paulo', 'm', 49, 'Clínico geral', 'Clínica Médica Mococa', 1], ['Médico', 'Dra. Renata', 'f', 41, 'Pediatra', 'Clínica Médica Mococa', 1], ['Recepcionista', 'Carla', 'f', 29, 'Recepcionista', 'Clínica Médica Mococa', 1], ['Psicóloga A', 'Letícia', 'f', 31, 'Psicóloga', 'Consultório de Psicologia', 1], ['Psicóloga B', 'Letícia', 'f', 29, 'Psicóloga', 'Consultório de Psicologia', 1], ['Diretor Circus', 'Tiago', 'm', 40, 'Diretor criativo', 'Circus Produtora', 1], ['Equipe Circus', 'Bruno', 'm', 35, 'Produtor audiovisual', 'Circus Produtora', 1], ['Equipe Circus', 'Camila', 'f', 28, 'Editora de vídeo', 'Circus Produtora', 1], ['Advogada Marcela', 'Marcela', 'f', 34, 'Advogada', 'Cardozo & Ruocco Advogados', 1], ['Advogada Manu', 'Dra. Manu', 'f', 36, 'Advogada', 'Escritório Manu Francisco', 1], ['Mecânico', 'Cido', 'm', 52, 'Mecânico', 'Oficina do Cido', 1], ['Mecânico', 'Dudu', 'm', 24, 'Auxiliar de mecânica', 'Oficina do Cido', 1], ['Garçom', 'Edson', 'm', 30, 'Garçom', 'Restaurante Sabor de Mococa', 1], ['Cozinheira', 'Dona Neusa', 'f', 55, 'Cozinheira', 'Restaurante Sabor de Mococa', 1]
+  ['Secretaria', 'Marlene', 'f', 55, 'Secretária', 'Etec Francisco Garcia'], ['Vendedora de suco', 'Rita', 'f', 49, 'Vendedora de suco', 'Barraca de Suco'], ['Prefeito', 'Eduardo', 'm', 52, 'Prefeito', 'Prefeitura Municipal'], ['Diretor Etec', 'Sr. Naider', 'm', 48, 'Diretor da Etec', 'Etec Francisco Garcia'], ['Juiz', 'Dr. Heitor', 'm', 56, 'Juiz de Direito', 'Tribunal de Justiça', 1], ['Escrevente', 'Sandra', 'f', 38, 'Escrevente judiciária', 'Tribunal de Justiça', 1], ['Promotor', 'Dr. Rodrigo', 'm', 44, 'Promotor de Justiça', 'Tribunal de Justiça', 1], ['Presidente da Câmara', 'Vereador Jorge', 'm', 58, 'Presidente da Câmara', 'Câmara Municipal', 1], ['Vereador', 'Vereador Luiz', 'm', 51, 'Vereador', 'Câmara Municipal', 1], ['Vereador', 'Vereadora Beatriz', 'f', 47, 'Vereadora', 'Câmara Municipal', 1], ['Vereador', 'Vereador Marcos', 'm', 53, 'Vereador', 'Câmara Municipal', 1], ['Médico', 'Dr. Paulo', 'm', 49, 'Clínico geral', 'Clínica Médica Mococity', 1], ['Médico', 'Dra. Renata', 'f', 41, 'Pediatra', 'Clínica Médica Mococity', 1], ['Recepcionista', 'Carla', 'f', 29, 'Recepcionista', 'Clínica Médica Mococity', 1], ['Psicóloga A', 'Letícia', 'f', 31, 'Psicóloga', 'Consultório de Psicologia', 1], ['Psicóloga B', 'Letícia', 'f', 29, 'Psicóloga', 'Consultório de Psicologia', 1], ['Diretor Circus', 'Tiago', 'm', 40, 'Diretor criativo', 'Circus Produtora', 1], ['Equipe Circus', 'Bruno', 'm', 35, 'Produtor audiovisual', 'Circus Produtora', 1], ['Equipe Circus', 'Camila', 'f', 28, 'Editora de vídeo', 'Circus Produtora', 1], ['Advogada Marcela', 'Marcela', 'f', 34, 'Advogada', 'Cardozo & Ruocco Advogados', 1], ['Advogada Manu', 'Dra. Manu', 'f', 36, 'Advogada', 'Escritório Manu Francisco', 1], ['Mecânico', 'Cido', 'm', 52, 'Mecânico', 'Oficina do Cido', 1], ['Mecânico', 'Dudu', 'm', 24, 'Auxiliar de mecânica', 'Oficina do Cido', 1], ['Garçom', 'Edson', 'm', 30, 'Garçom', 'Restaurante Sabor de Mococity', 1], ['Cozinheira', 'Dona Neusa', 'f', 55, 'Cozinheira', 'Restaurante Sabor de Mococity', 1]
 ];
 const YOUTH = [['Aluno', 'Pedro', 'm', 16, 'Estudante de Administração', 'Etec Francisco Garcia'], ['Aluna', 'Larissa', 'f', 17, 'Estudante de Marketing', 'Etec Francisco Garcia'], ['Aluno do fundamental', 'Gabriel', 'm', 9, 'Estudante', 'Escola Barão de Monte Santo'], ['Aluno do fundamental', 'Sofia', 'f', 8, 'Estudante', 'Escola Barão de Monte Santo'], ['Aluno do fundamental', 'Miguel', 'm', 10, 'Estudante', 'Escola Barão de Monte Santo'], ['Aluno do fundamental', 'Alice', 'f', 9, 'Estudante', 'Escola Barão de Monte Santo']];
 const REL = { sp: ['meu marido', 'minha esposa'], pa: ['meu pai', 'minha mãe'], ch: ['meu filho', 'minha filha'], sb: ['meu irmão', 'minha irmã'], cs: ['meu primo', 'minha prima'] };
@@ -3847,7 +3847,7 @@ let CUSTOM = [], STAR = [], BIZP = {};
   const lt = addKid(fSi, 'Letícia', 'f', 17, 'Estudante de Administração', 'Etec Francisco Garcia'), mn = addKid(fSi, 'Manuh', 'f', 16, 'Estudante de Marketing', 'Etec Francisco Garcia');
   link(lt, 'sb', mn, 'sb'); STAR = [lt, mn];
   const fFr = { sn: 'Francisco', adults: [], kids: [] }; FAMS.push(fFr);
-  const pf = addP(fFr, 'Roberto', 'm', 48, 'Motorista de ônibus', 'Viação Mococa'), mf = addP(fFr, 'Sônia', 'f', 45, 'Cabeleireiro(a)', 'Salão Beleza Pura');
+  const pf = addP(fFr, 'Roberto', 'm', 48, 'Motorista de ônibus', 'Viação Mococity'), mf = addP(fFr, 'Sônia', 'f', 45, 'Cabeleireiro(a)', 'Salão Beleza Pura');
   fFr.adults.push(pf, mf); link(pf, 'sp', mf, 'sp');
   STAR.push(addKid(fFr, 'Manu', 'f', 17, 'Estudante de Contabilidade', 'Etec Francisco Garcia'));
 }
@@ -3936,11 +3936,11 @@ function makeDoor(h, f) {
   ENTR.push({ kind: 'casa', name: nm, addr: ad, bairro: bro, fam: f, x: h.fx + h.nx * 1.7, z: h.fz + h.nz * 1.7, nx: h.nx, nz: h.nz });
 }
 const BIZ = [
-  { kind: 'tribunal', name: 'Tribunal de Justiça de Mococa', bg: '#2a1a10', fg: '#d4af37' }, { kind: 'camara', name: 'Câmara Municipal de Mococa', bg: '#16233f', fg: '#f5e6b8' },
-  { kind: 'clinica', name: 'Clínica Médica Mococa', bg: '#ffffff', fg: '#c0392b' }, { kind: 'vet', name: 'Clínica Veterinária Dr. Sidiney Ruocco', bg: '#e6f4ec', fg: '#1e7a4a' }, { kind: 'psico', name: 'Consultório de Psicologia', bg: '#efe6f7', fg: '#5a3a8a' },
+  { kind: 'tribunal', name: 'Tribunal de Justiça de Mococity', bg: '#2a1a10', fg: '#d4af37' }, { kind: 'camara', name: 'Câmara Municipal de Mococity', bg: '#16233f', fg: '#f5e6b8' },
+  { kind: 'clinica', name: 'Clínica Médica Mococity', bg: '#ffffff', fg: '#c0392b' }, { kind: 'vet', name: 'Clínica Veterinária Dr. Sidiney Ruocco', bg: '#e6f4ec', fg: '#1e7a4a' }, { kind: 'psico', name: 'Consultório de Psicologia', bg: '#efe6f7', fg: '#5a3a8a' },
   { kind: 'produtora', name: 'Circus Produtora', bg: '#101018', fg: '#ff3df0' }, { kind: 'adv1', name: 'Cardozo & Ruocco Advogados', bg: '#16233f', fg: '#d4af37' },
   { kind: 'adv2', name: 'Escritório Manu Francisco', bg: '#efe6f7', fg: '#6c3483' }, { kind: 'oficina', name: 'Oficina do Cido', bg: '#e0a020', fg: '#1a1a1a' },
-  { kind: 'restaurante', name: 'Restaurante Sabor de Mococa', bg: '#7a1f1f', fg: '#f5e6b8' }];
+  { kind: 'restaurante', name: 'Restaurante Sabor de Mococity', bg: '#7a1f1f', fg: '#f5e6b8' }];
 function makeBiz(h, spec, k) {
   const FAC = LM.biz[spec.kind]; if (FAC && h.grp) { scene.remove(h.grp); const nb = FAC(h.w, h.depth); nb.position.copy(h.grp.position); nb.rotation.copy(h.grp.rotation); scene.add(nb); h.grp = nb; }   // Tribunal e Câmara ganham a fachada das fotos
   const dg = new THREE.Group(); dg.position.set(h.fx, 0, h.fz); dg.rotation.y = Math.atan2(h.nx, h.nz);
@@ -4476,7 +4476,7 @@ if (CID) CAR_DEFS.forEach((def, i) => {
   scene.add(car.group);
   cars.push(car);
 });
-// ===== GT3 (vindo do protótipo "Mococa Drive GT"): cupê de corrida estacionado em frente à casa do protagonista =====
+// ===== GT3 (vindo do protótipo "Mococity GT"): cupê de corrida estacionado em frente à casa do protagonista =====
 const GT3_DEF = { name: 'GT3', color: 0xc4201f, w: 2.04, l: 4.6, h: 0.45, wheelR: 0.36, max: 52, accel: 22, steer: 1.7, radius: 1.45 };
 function buildGT3() {
             const PI = Math.PI;
@@ -4602,16 +4602,16 @@ const G_ITENS = [
 ['Barraca de suco',0,'Suco de laranja',6],['Barraca de suco',0,'Caldo de cana',5],
 ['Bar do Tonico',0,'Cafezinho',4],['Bar do Tonico',0,'Pão na chapa',6],['Bar do Tonico',0,'Cerveja',12],['Bar do Tonico',0,'Porção de torresmo',45],
 ['Lanchonete do Beto',0,'Pastel',12],['Lanchonete do Beto',0,'Refrigerante',7],['Lanchonete do Beto',0,'X-burger',22],['Lanchonete do Beto',0,'Milk-shake',18],['Lanchonete do Beto',0,'Combo lanche, batata e bebida',35],
-['Restaurante Sabor de Mococa',0,'Prato do dia',35],['Restaurante Sabor de Mococa',0,'Feijoada',58],['Restaurante Sabor de Mococa',0,'Sobremesa',18],['Restaurante Sabor de Mococa',0,'Menu degustação',90],
+['Restaurante Sabor de Mococity',0,'Prato do dia',35],['Restaurante Sabor de Mococity',0,'Feijoada',58],['Restaurante Sabor de Mococity',0,'Sobremesa',18],['Restaurante Sabor de Mococity',0,'Menu degustação',90],
 ['Mercadinho Bom Preço',0,'Pão francês (unidade)',1],['Mercadinho Bom Preço',0,'Leite (litro)',6],['Mercadinho Bom Preço',0,'Arroz 5 kg',28],['Mercadinho Bom Preço',0,'Detergente',3],['Mercadinho Bom Preço',0,'Cesta básica',250],
 ['Farmácia Saúde',1,'Dipirona',10],['Farmácia Saúde',1,'Curativos',12],['Farmácia Saúde',1,'Xarope',32],['Farmácia Saúde',1,'Vitaminas',45],['Farmácia Saúde',1,'Antibiótico',120],
-['Clínica Médica Mococa',1,'Consulta',150],['Clínica Médica Mococa',1,'Exames',250],['Clínica Veterinária Dr. Sidiney Ruocco',1,'Consulta do pet',180],['Consultório de Psicologia',1,'Sessão',200],['Clínica Médica Mococa',1,'Procedimento maior',600],
-['Posto Mococa e Posto Café',2,'Etanol (litro)',4.5],['Posto Mococa e Posto Café',2,'Gasolina (litro)',6],['Posto Mococa e Posto Café',2,'Lavagem',40],['Posto Mococa e Posto Café',2,'Tanque cheio (50 L)',300],
+['Clínica Médica Mococity',1,'Consulta',150],['Clínica Médica Mococity',1,'Exames',250],['Clínica Veterinária Dr. Sidiney Ruocco',1,'Consulta do pet',180],['Consultório de Psicologia',1,'Sessão',200],['Clínica Médica Mococity',1,'Procedimento maior',600],
+['Posto Mococity e Posto Café',2,'Etanol (litro)',4.5],['Posto Mococity e Posto Café',2,'Gasolina (litro)',6],['Posto Mococity e Posto Café',2,'Lavagem',40],['Posto Mococity e Posto Café',2,'Tanque cheio (50 L)',300],
 ['Oficina do Cido',2,'Alinhamento',90],['Oficina do Cido',2,'Troca de óleo',150],['Oficina do Cido',2,'Pneu (unidade)',380],['Oficina do Cido',2,'Reparo de lataria',900],['Oficina do Cido',2,'Pintura completa',3000],
 ['Revenda de carros',2,'Popular usado',30000],['Revenda de carros',2,'Popular novo',60000],['Revenda de carros',2,'Esportivo de entrada',150000],['Revenda de carros',2,'Esportivo de alta',400000],['Revenda de carros',2,'GT3',1500000],
-['Correios',3,'Carta',5],['Correios',3,'Encomenda PAC',25],['Correios',3,'Encomenda Sedex',60],['Banco Mococa',3,'Tarifa da conta (mês)',15],['Rádio Mococa FM',3,'Anúncio de 15 segundos',80],
+['Correios',3,'Carta',5],['Correios',3,'Encomenda PAC',25],['Correios',3,'Encomenda Sedex',60],['Banco Mococity',3,'Tarifa da conta (mês)',15],['Rádio Dulce',3,'Anúncio de 15 segundos',80],
 ['Pensionato Dona Maria',4,'Diária',35],['Pensionato Dona Maria',4,'Quarto por mês',600],['Aluguel (imobiliária)',4,'Casa simples, por mês',900],['Aluguel (imobiliária)',4,'Casa boa, por mês',2500],
-['Imobiliária Mococa',4,'Casa simples, compra',180000],['Imobiliária Mococa',4,'Casa no centro, compra',450000],['Casas Malibu',4,'Casa de praia, compra',1200000],['Casas Malibu',4,'Casa de vidro com piscina, compra',4000000],['Casas Malibu',4,'Temporada de 1 mês',12000],
+['Imobiliária Mococity',4,'Casa simples, compra',180000],['Imobiliária Mococity',4,'Casa no centro, compra',450000],['Casas Malibu',4,'Casa de praia, compra',1200000],['Casas Malibu',4,'Casa de vidro com piscina, compra',4000000],['Casas Malibu',4,'Temporada de 1 mês',12000],
 ['Casa de Cultura',5,'Exposição',20],['Teatro Municipal',5,'Ingresso',30],['Teatro Municipal',5,'Espetáculo especial',60],
 ['Praia',5,'Água de coco',8],['Praia',5,'Cadeira',10],['Praia',5,'Guarda-sol (dia)',15],['Praia',5,'Prancha de surfe (dia)',40],
 ['Autódromos',5,'Arquibancada',50],['Autódromos',5,'Camarote',200]];
@@ -4627,7 +4627,7 @@ const G_RUA = {
   pub: [['Pub', 0, 'Chopp', 14], ['Pub', 0, 'Porção de batata', 38], ['Pub', 0, 'Hambúrguer artesanal', 42], ['Pub', 0, 'Drink', 32], ['Pub', 0, 'Combo para dividir', 79]]
 };
 function gCatalogo(e) {
-  const nome = typeof e === 'string' ? e : (e && e.name); if (e && e.cat) { if (G_RUA[e.cat]) return G_RUA[e.cat]; if (e.cat === 'quitanda') return G_ITENS.filter((x) => x[0] === 'Quitanda do Zé'); if (e.cat === 'restaurante') return G_ITENS.filter((x) => x[0] === 'Restaurante Sabor de Mococa'); }
+  const nome = typeof e === 'string' ? e : (e && e.name); if (e && e.cat) { if (G_RUA[e.cat]) return G_RUA[e.cat]; if (e.cat === 'quitanda') return G_ITENS.filter((x) => x[0] === 'Quitanda do Zé'); if (e.cat === 'restaurante') return G_ITENS.filter((x) => x[0] === 'Restaurante Sabor de Mococity'); }
   const n = gNorm(nome); if (!n) return [];
   return G_ITENS.filter((x) => !G_SEM_BALCAO.test(x[0]) && (gNorm(x[0]) === n || n.includes(gNorm(x[0])) || gNorm(x[0]).includes(n)));
 }
@@ -4738,7 +4738,7 @@ function bizInterior(kind, X) {
     for (const z of [8.2, 9.4]) for (const sx of [-1, 1]) prop(3.6, 0.5, 0.6, 0x6b4a2b, sx * 3.0, 0.25, back + z);
     flag(-4.8, 2.4, back + 0.05, 0); flag(4.8, 2.4, back + 0.05, 0, true);
     prop(0.5, 1.1, 0.5, 0x3a2616, 4.2, 0.55, back + 2.4); prop(1.0, 0.04, 0.04, 0xd4af37, 4.2, 1.25, back + 2.4, false); ball(0.12, 0xd4af37, 3.72, 1.12, back + 2.4); ball(0.12, 0xd4af37, 4.68, 1.12, back + 2.4); cyl(0.025, 0.4, 0xd4af37, 4.2, 1.4, back + 2.4, 0.6);
-    board(['TRIBUNAL DE JUSTIÇA', 'Comarca de Mococa'], 3.2, 0.9, 0, 2.2, back + 0.05, 0, '#2a1a10', '#d4af37'); plant(-6.2, 4.6); plant(6.2, 4.6);
+    board(['TRIBUNAL DE JUSTIÇA', 'Comarca de Mococity'], 3.2, 0.9, 0, 2.2, back + 0.05, 0, '#2a1a10', '#d4af37'); plant(-6.2, 4.6); plant(6.2, 4.6);
   } else if (kind === 'camara') {
     prop(4.2, 1.1, 1.0, 0x4a2f1b, 0, 0.55, back + 1.6); prop(0.9, 1.5, 0.6, 0x2a1a10, 0, 0.75, back + 0.6, false);
     T('Presidente da Câmara', 0, back + 0.75, 0, { ...suit(0x1d2b4a), age: 58 }, ['Declaro aberta a sessão ordinária da Câmara Municipal.', 'Quem concorda, permaneça como está.']);
@@ -4867,7 +4867,7 @@ function buildInterior(kind, name) {
     for (let i = 0; i < 4; i++) cyl(0.05, 1, 0xd4af37, 3, 0.5, -0.5 + i * 0.9, 1); plant(-4, 2.5); plant(4, 2.5);
   } else if (kind === 'prefeitura') {
     prop(3, 0.9, 1, 0x5a3a22, 0, 0.45, back + 2.2); who({ shirt: 0xf3efe6, vest: 0x7a1f1f, hat: null }, 0, back + 1.1);
-    mkTalker(g, npcs, { skin: 0xe0ac86, hair: 0x3a2a1c, shirt: 0xf3efe6, vest: 0x1d3a6b, pants: 0x1d3a6b, hat: null }, 3.4, back + 1.4, 0, 'Prefeito', ['Seja bem-vindo à Prefeitura de Mococa! Estou à disposição da população.', 'Nossa cidade cresce com o trabalho de todos os moradores.']);
+    mkTalker(g, npcs, { skin: 0xe0ac86, hair: 0x3a2a1c, shirt: 0xf3efe6, vest: 0x1d3a6b, pants: 0x1d3a6b, hat: null }, 3.4, back + 1.4, 0, 'Prefeito', ['Seja bem-vindo à Prefeitura de Mococity! Estou à disposição da população.', 'Nossa cidade cresce com o trabalho de todos os moradores.']);
     for (const sx of [-1, 1]) for (const z of [-1, 2.5]) { const c = cyl(0.3, 3.6, 0xf4f0e6, sx * (W / 2 - 1), 1.8, z, 0); icol.push({ minX: INT.x + sx * (W / 2 - 1) - 0.3, maxX: INT.x + sx * (W / 2 - 1) + 0.3, minZ: INT.z + z - 0.3, maxZ: INT.z + z + 0.3 }); }
     const ft2 = canvasTexture(192, 128, (c, w, h) => { c.fillStyle = '#1b8a3a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffdf00'; c.beginPath(); c.moveTo(w / 2, 10); c.lineTo(w - 12, h / 2); c.lineTo(w / 2, h - 10); c.lineTo(12, h / 2); c.fill(); c.fillStyle = '#1c3f94'; c.beginPath(); c.arc(w / 2, h / 2, 30, 0, 7); c.fill(); });
     ft2.wrapS = ft2.wrapT = THREE.ClampToEdgeWrapping; const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshBasicMaterial({ map: ft2 })); fl.position.set(-W / 2 + 1.4, 1.9, back + 0.04); g.add(fl);
@@ -4890,7 +4890,7 @@ function buildInterior(kind, name) {
     for (const sx of [-1, 1]) { const gl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 0.05), new THREE.MeshPhysicalMaterial({ color: 0xaad4ff, transparent: true, opacity: 0.25, roughness: 0.05 })); gl.position.set(sx * 2.2, 1.5, back + 2.3); g.add(gl); }
     mkTalker(g, npcs, { shirt: 0xf7d54a, vest: 0x0a3d91, pants: 0x0a3d91, hat: null }, -2.2, back + 1.0, 0, 'Atendente', ['Quer enviar uma carta ou encomenda? Pesa aqui no balcão.', 'SEDEX é mais rápido, PAC é mais econômico. Qual prefere?']);
     mkTalker(g, npcs, { skin: 0xc68642, shirt: 0xf7d54a, vest: 0x0a3d91, pants: 0x0a3d91, hat: null }, 2.2, back + 1.0, 0, 'Atendente', ['Não esqueça de colocar o CEP certinho no envelope!', 'Para pagar contas e buscar encomendas, é só vir aqui.']);
-    mkTalker(g, npcs, { shirt: 0xf7d54a, vest: 0x0a3d91, pants: 0x14213d, hair: 0x2a1c12, hat: 'cap' }, 3.6, 1.6, 4.4, 'Seu Carteiro', ['Entrego cartas e encomendas por toda a Mococa, de sol ou de chuva.', 'Cuidado com o cachorro da esquina, ele late mas não morde!']);
+    mkTalker(g, npcs, { shirt: 0xf7d54a, vest: 0x0a3d91, pants: 0x14213d, hair: 0x2a1c12, hat: 'cap' }, 3.6, 1.6, 4.4, 'Seu Carteiro', ['Entrego cartas e encomendas por toda a Mococity, de sol ou de chuva.', 'Cuidado com o cachorro da esquina, ele late mas não morde!']);
     for (let i = 0; i < 4; i++) cyl(0.05, 1, 0x0a3d91, -2.0 + i * 1.3, 0.5, 1.2);
     prop(0.6, 1.9, 3.4, 0x6b4a2b, W / 2 - 0.4, 0.95, -0.6);
     [0.4, 0.9, 1.4].forEach((y, yi) => { for (let k = 0; k < 4; k++) prop(0.45, 0.4, 0.5, [0xc89b5a, 0xb8864a][(k + yi) % 2], W / 2 - 0.75, y + 0.2, -2.0 + k * 0.8, false); });
@@ -4904,7 +4904,7 @@ function buildInterior(kind, name) {
     prop(3.4, 0.9, 1.2, 0x1b1b22, 0, 0.45, -1.0);
     for (let k = 0; k < 12; k++) prop(0.12, 0.04, 0.12, [0xe74c3c, 0x2ecc71, 0xf1c40f][k % 3], -1.4 + k * 0.25, 0.92, -1.0, false);
     for (const mx of [-0.6, 0.6]) { cyl(0.02, 0.4, 0x222222, mx, 1.1, -0.5, 0.9); ball(0.06, 0x333333, mx, 1.33, -0.5); }
-    mkTalker(g, npcs, { shirt: 0x6a1b9a, vest: 0x1b1b22, pants: 0x2c3e50, hat: null }, 0, -2.0, 0, 'Locutor', ['Você está ouvindo a Rádio Mococa FM! Aqui a música não para.', 'Manda o recado, o pedido de música ou a dedicatória pra quem você gosta!', 'E agora, o melhor do sertanejo e da MPB pra você.']);
+    mkTalker(g, npcs, { shirt: 0x6a1b9a, vest: 0x1b1b22, pants: 0x2c3e50, hat: null }, 0, -2.0, 0, 'Locutor', ['Você está ouvindo a Rádio Dulce! Aqui a música não para.', 'Manda o recado, o pedido de música ou a dedicatória pra quem você gosta!', 'E agora, o melhor do sertanejo e da MPB pra você.']);
     mkTalker(g, npcs, { skin: 0xc68642, shirt: 0x2c3e50, vest: 0xf3efe6, pants: 0x14213d, hat: null }, 3.8, -2.5, -Math.PI / 2, 'Técnico de som', ['Silencio no estúdio quando a luz do NO AR estiver acesa!', 'Eu cuido do som e da transmissão, o locutor cuida do resto.']);
     for (const sx of [-1, 1]) prop(0.5, 1.0, 0.4, 0x111111, sx * 4.5, 0.5, back + 0.5);
   } else if (kind === 'farmacia') {
@@ -4984,7 +4984,7 @@ function buildInterior(kind, name) {
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.6), new THREE.MeshBasicMaterial({ map: bt })); bb.position.set(0, 1.6, back + 0.04); g.add(bb);
     const tag = (text, x, z) => { const t = canvasTexture(256, 64, (c, w, h) => { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2); }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false })); s.scale.set(1.7, 0.42, 1); s.position.set(x, 2.25, z); g.add(s); };
     const talker = (look, x, z, ry, nm, lines) => { mkTalker(g, npcs, look, x, z, ry, nm, lines); return; npcs.push({ x: INT.x + x, z: INT.z + z, name: nm, lines, i: 0 }); icol.push({ minX: INT.x + x - 0.35, maxX: INT.x + x + 0.35, minZ: INT.z + z - 0.35, maxZ: INT.z + z + 0.35 }); };
-    talker({ skin: 0xc68642, hair: 0x3a2a1c, shirt: 0xd94f8a, vest: 0xf3efe6, pants: 0x7a3b5e, hat: null }, -1.5, back + 1.0, 0, 'Tia Lúcia', ['Bom dia, querido! Hoje a aula é sobre a história do café em Mococa.', 'Quem estudou a tabuada levanta a mão! Quem lê muito, chega longe.', 'Caderno aberto, lápis apontado e muita atenção, combinado?']);
+    talker({ skin: 0xc68642, hair: 0x3a2a1c, shirt: 0xd94f8a, vest: 0xf3efe6, pants: 0x7a3b5e, hat: null }, -1.5, back + 1.0, 0, 'Tia Lúcia', ['Bom dia, querido! Hoje a aula é sobre a história do café em Mococity.', 'Quem estudou a tabuada levanta a mão! Quem lê muito, chega longe.', 'Caderno aberto, lápis apontado e muita atenção, combinado?']);
     talker({ skin: 0xe0ac86, hair: 0xb0a090, shirt: 0xf3efe6, vest: 0x3a3f4a, pants: 0x2c2c34, hat: null }, -4.2, 1.0, Math.PI / 2, 'Seu Ney (Diretor)', ['Seja bem-vindo à Escola Barão de Monte Santo! Aqui a disciplina vem em primeiro lugar.', 'Atrasado? A sineta já tocou! Mas hoje eu deixo passar.', 'Cuide bem da nossa escola, ela é de toda a cidade.']);
     prop(0.8, 0.8, 1.6, 0x4a2e1b, -5.2, 0.4, 1.0); prop(1.8, 0.8, 0.8, 0x6b4a2b, 3.6, 0.4, back + 1.3); ball(0.2, 0x2a6fdb, 3.6, 1.0, back + 1.3);
     for (const z of [-2, -0.2, 1.6]) for (const x of [-2.8, 0, 2.8]) { prop(1.1, 0.75, 0.6, 0xb08850, x, 0.375, z); prop(0.45, 0.45, 0.45, 0x2a6fdb, x, 0.22, z + 0.65, false); }
@@ -5046,7 +5046,7 @@ function interactO() {
   if (driving) return;
   if (inside) { if (Math.hypot(player.pos.x - INT.x, player.pos.z - (INT.z + inside.D / 2)) < 2.6) { leave(); return; } const n = nearNpc(); if (n) { n.talk = 3; { const ln = n.lines[n.i++ % n.lines.length]; toast(n.name + ': ' + ln); npcVoice(n.body, ln); } gShopMenu(window.G_LASTE, n); } return; }
   const e = nearEntrance(); if (!e) { const pd = nearPed(); if (pd) { const L = pd.pp.lines; pd.k = ((pd.k ?? -1) + 1) % L.length; pd.pause = 6; pd.talk = 3; toast(pd.pp.name + ': ' + L[pd.k]); npcVoice(pd.g, L[pd.k]); if (pd.shop) gShopMenu(pd.shop, pd); } return; }
-  if (e.kind === 'aluga') toast('🏠 Casa para alugar — ' + e.addr + ' · Bairro ' + e.bairro + ' — tratar com a Imobiliária Mococa: ' + e.tel); else if (e.kind === 'suco') { gShopMenu(e); const vp = ROLEP['Vendedora de suco'][0]; npcVoice(null, 'Suco de laranja geladinho, tá aí! ' + vp.lines[1], vp); toast('🍊 ' + vp.name + ': Suco de laranja geladinho, tá aí! ' + vp.lines[1]); } else gTryEnter(e);
+  if (e.kind === 'aluga') toast('🏠 Casa para alugar — ' + e.addr + ' · Bairro ' + e.bairro + ' — tratar com a Imobiliária Mococity: ' + e.tel); else if (e.kind === 'suco') { gShopMenu(e); const vp = ROLEP['Vendedora de suco'][0]; npcVoice(null, 'Suco de laranja geladinho, tá aí! ' + vp.lines[1], vp); toast('🍊 ' + vp.name + ': Suco de laranja geladinho, tá aí! ' + vp.lines[1]); } else gTryEnter(e);
 }
 addEventListener('keydown', (ev) => { if (ev.code === 'KeyE' && !ev.repeat) interact(); });
 ENTR.push({ kind: 'igreja', name: 'Igreja do Rosário', x: 34.3, z: 30, nx: -1, nz: 0 });
@@ -5064,7 +5064,7 @@ ENTR.push({ kind: 'igreja', name: 'Igreja do Rosário', x: 34.3, z: 30, nx: -1, 
   scene.add(sg); addCollider(sx0, sz0 + 0.2, 1.6, 0.6);
   ENTR.push({ kind: 'suco', name: 'Barraca de Suco', x: sx0, z: sz0 + 2.4, nx: 0, nz: 1 });
 }
-// Rádio Mococa FM: música gerada no navegador (G - D - Em - C)
+// Rádio Dulce: música gerada no navegador (G - D - Em - C)
 // Conversa espontânea: moradores puxam papo quando você chega perto
 const bubbleCv = document.createElement('canvas'); bubbleCv.width = 512; bubbleCv.height = 160;
 const bubbleTex = new THREE.CanvasTexture(bubbleCv); bubbleTex.colorSpace = THREE.SRGBColorSpace;
@@ -5301,7 +5301,7 @@ const NEWS = [
   'A agência dos Correios terá atendimento estendido até mais tarde nesta semana.',
   'A professora Tia Lúcia recebe homenagem dos alunos pelo carinho e dedicação de todos os dias.',
   'Rainha da festa junina da cidade será escolhida no sábado, no salão da igreja. Haverá quentão, pamonha e muita música.',
-  'Ouvinte, mande o seu recado e peça a sua música. Aqui é a Rádio Mococa FM!'
+  'Ouvinte, mande o seu recado e peça a sua música. Aqui é a Rádio Dulce!'
 ];
 const subEl = document.createElement('div');
 subEl.style.cssText = 'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);max-width:70vw;background:rgba(0,0,0,.72);color:#fff;padding:10px 18px;border-radius:10px;font:600 17px system-ui,sans-serif;text-align:center;display:none;pointer-events:none;z-index:9';
@@ -5309,7 +5309,7 @@ subEl.id='subEl'; document.body.appendChild(subEl);
 function stopNews() { newsTok++; newsSpeaking = false; subEl.style.display = 'none'; if (window.speechSynthesis) speechSynthesis.cancel(); }
 function newsNext() {
   if (carRadio !== 2 || !driving || !window.speechSynthesis) return;
-  const tok = newsTok, i = newsIdx++ % NEWS.length, txt = (i === 0 ? 'Você está ouvindo o Jornal da Rádio Mococa FM. ' : '') + NEWS[i];
+  const tok = newsTok, i = newsIdx++ % NEWS.length, txt = (i === 0 ? 'Você está ouvindo o Jornal da Rádio Dulce. ' : '') + NEWS[i];
   const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.rate = 1.0;
   const v = speechSynthesis.getVoices().find((x) => /pt[-_]BR/i.test(x.lang)); if (v) u.voice = v;
   u.onstart = () => { if (tok !== newsTok) return; newsSpeaking = true; subEl.textContent = '📻 ' + txt; subEl.style.display = 'block'; };
@@ -5333,7 +5333,7 @@ function setCarRadio(m) {
   if (m !== 3) radioSiteParar();
   carRadio = m; stopNews(); if (m === 3) radioSiteAbrir();
   if (m === 2) setTimeout(newsNext, 200);
-  if (m !== 3) toast(['📻 Rádio desligado', '📻 Rádio Mococa FM — Música', '📻 Rádio Mococa FM — Notícias'][m]);
+  if (m !== 3) toast(['📻 Rádio desligado', '📻 Rádio Dulce — Música', '📻 Rádio Dulce — Notícias'][m]);
 }
 addEventListener('keydown', (ev) => { if (ev.code === 'KeyK' && !ev.repeat) { if (!driving) { toast('📻 Entre em um carro para ligar o rádio (tecla K)'); return; } setCarRadio((carRadio + 1) % 4); } });
 let rAC = null, rGain = null, rLP = null, rNext = 0, rStep = 0, rMute = false;
@@ -5896,20 +5896,20 @@ const DEF_PRED=[
 {id:'camara',n:'Câmara Municipal',h:'0-4|8-12,0-4|13-17,1-1|19-22,3-3|19-22'},
 {id:'tribunal',n:'Tribunal de Justiça',h:'0-4|12-18'},
 {id:'delegacia',n:'Delegacia de Polícia',h:'0-6|0-24'},
-{id:'banco',n:'Banco Mococa',h:'0-4|10-16'},
+{id:'banco',n:'Banco Mococity',h:'0-4|10-16'},
 {id:'correios',n:'Agência dos Correios',h:'0-4|9-17,5-5|9-12'},
 {id:'farmacia',n:'Farmácia Saúde',h:'0-5|7-20,6-6|8-12'},
 {id:'mercadinho',n:'Mercadinho Bom Preço',h:'0-5|7-20,6-6|8-12'},
 {id:'quitanda',n:'Quitanda do Zé',h:'0-5|6-17'},
 {id:'lanchonete',n:'Lanchonete do Beto',h:'0-6|10-22'},
 {id:'bar',n:'Bar do Tonico',h:'1-6|16-24'},
-{id:'restaurante',n:'Restaurante Sabor de Mococa',h:'0-6|11-15,4-5|19-23'},
+{id:'restaurante',n:'Restaurante Sabor de Mococity',h:'0-6|11-15,4-5|19-23'},
 {id:'clinica',n:'Clínica e Consultório Médico',h:'0-4|8-12,0-4|14-18'},
 {id:'psico',n:'Consultório de Psicologia',h:'0-4|9-12,0-4|14-19'},
 {id:'vet',n:'Clínica Veterinária',h:'0-5|8-12,0-4|14-18'},
 {id:'escritorios',n:'Advocacia e Produtora',h:'0-4|9-12,0-4|14-18'},
 {id:'oficina',n:'Oficina do Cido',h:'0-4|8-12,0-4|13-18,5-5|8-12'},
-{id:'radio',n:'Rádio Mococa FM',h:'0-5|6-22'},
+{id:'radio',n:'Rádio Dulce',h:'0-5|6-22'},
 {id:'escola',n:'Escola Barão de Monte Santo',h:'0-4|7-12,0-4|13-17'},
 {id:'etec',n:'Etec Francisco Garcia',h:'0-4|7-12,0-4|13-22'},
 {id:'igreja',n:'Igreja do Rosário',h:'0-5|7-12,0-5|14-19,6-6|6-12,6-6|18-20'},
@@ -7220,6 +7220,7 @@ addEventListener('keydown', (e) => {
 addEventListener('mousedown', (e) => { if (TR.on && !TR.root.contains(e.target)) e.stopImmediatePropagation(); }, true);
 document.addEventListener('pointerlockchange', () => { if (TR.on) startEl.style.display = 'none'; });
 // ---------- mesa, cadeiras e NPCs sentados no interior do bar ----------
+const barDono = (p) => p.role === 'Dono do bar';   // o dono do bar em que o jogador está
 function tcBuildBar(g) {
   const M = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: 0.3 });
   const mesh = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -7245,12 +7246,12 @@ function tcBuildBar(g) {
     b.position.set(x, -0.365, z); b.rotation.set(0, ry, 0); rec.x = INT.x + x; rec.z = INT.z + z; rec.gcd = 1e9; rec.seatYaw = ry;
     for (const l of [u.legL, u.legR]) { l.rotation.x = -1.5; l.children[0].rotation.x = 1.45; } u.armL.rotation.x = -0.7; u.armR.rotation.x = -0.9;
   };
-  const recs = [null, null, null, null], pool = PEOPLE.filter((p) => p.age >= 20 && p.age <= 72 && p.name !== 'Tonico').sort(() => Math.random() - 0.5);
-  let ton = npcs.find((n) => n.person && n.person.name === 'Tonico');
+  const recs = [null, null, null, null], pool = PEOPLE.filter((p) => p.age >= 20 && p.age <= 72 && !barDono(p)).sort(() => Math.random() - 0.5);
+  let ton = npcs.find((n) => n.person && barDono(n.person));
   if (ton) {
     const ox = ton.x - INT.x, oz = ton.z - INT.z, k = icol.findIndex((c) => Math.abs((c.minX + c.maxX) / 2 - ton.x) < 1e-3 && Math.abs((c.minZ + c.maxZ) / 2 - ton.z) < 1e-3); if (k >= 0) icol.splice(k, 1);
     const sp = g.children.find((o) => o.isSprite && Math.abs(o.position.x - ox) < 1e-3 && Math.abs(o.position.z - oz) < 1e-3); if (sp) sp.position.set(TC_SEATS[1][0], 1.85, TC_SEATS[1][1]);
-  } else { const P = PEOPLE.find((p) => p.name === 'Tonico'); if (P) { mkResident(g, npcs, P, 0, 0); ton = npcs[npcs.length - 1]; g.children[g.children.length - 1].position.set(TC_SEATS[1][0], 1.85, TC_SEATS[1][1]); } }
+  } else { const P = PEOPLE.find(barDono); if (P) { mkResident(g, npcs, P, 0, 0); ton = npcs[npcs.length - 1]; g.children[g.children.length - 1].position.set(TC_SEATS[1][0], 1.85, TC_SEATS[1][1]); } }
   if (ton) { recs[1] = ton; sit(ton, 1); icol.push({ minX: ton.x - 0.35, maxX: ton.x + 0.35, minZ: ton.z - 0.35, maxZ: ton.z + 0.35 }); }
   for (const seat of [2, 3]) {
     const P = pool.shift(); if (!P) continue; const [x, z] = TC_SEATS[seat]; mkResident(g, npcs, P, x, z);
@@ -7730,7 +7731,7 @@ function bzBuildBar(g) {
   }
   icol.push({ minX: INT.x + BZ_X - 0.65, maxX: INT.x + BZ_X + 0.65, minZ: INT.z + BZ_Z - 0.65, maxZ: INT.z + BZ_Z + 0.65 });
   // elenco: três moradores sorteados (que não estejam na mesa de truco)
-  const npcs = inside.npcs, used = new Set(['Tonico', ...(TR.cast ? TR.cast.recs.filter(Boolean).map((r) => r.person.name) : [])]);
+  const npcs = inside.npcs, used = new Set([PEOPLE.find(barDono).name, ...(TR.cast ? TR.cast.recs.filter(Boolean).map((r) => r.person.name) : [])]);
   const pool = PEOPLE.filter((p) => p.age >= 20 && p.age <= 72 && !used.has(p.name)).sort(() => Math.random() - 0.5), recs = [null, null, null, null];
   for (const seat of [1, 2, 3]) {
     const P = pool.shift(); if (!P) return; const [x, z, ry] = BZ_SEATS[seat]; mkResident(g, npcs, P, x, z);
@@ -7980,7 +7981,7 @@ function pkBuildBar(g) {
     add(seatG, 0, 0.45, 0); add(backG, 0, 0.75, -0.21); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(cLegG, sx * 0.2, 0.225, sz * 0.2);
   }
   icol.push({ minX: INT.x + PK_X - 0.7, maxX: INT.x + PK_X + 0.7, minZ: INT.z + PK_Z - 0.7, maxZ: INT.z + PK_Z + 0.7 });
-  const npcs = inside.npcs, used = new Set(['Tonico', ...(TR.cast ? TR.cast.recs.filter(Boolean).map((r) => r.person.name) : []), ...(BZ.cast ? BZ.cast.recs.filter(Boolean).map((r) => r.person.name) : [])]);
+  const npcs = inside.npcs, used = new Set([PEOPLE.find(barDono).name, ...(TR.cast ? TR.cast.recs.filter(Boolean).map((r) => r.person.name) : []), ...(BZ.cast ? BZ.cast.recs.filter(Boolean).map((r) => r.person.name) : [])]);
   const pool = PEOPLE.filter((p) => p.age >= 20 && p.age <= 72 && !used.has(p.name)).sort(() => Math.random() - 0.5), recs = [null, null, null, null];
   for (const seat of [1, 2, 3]) {
     const P = pool.shift(); if (!P) return; const [x, z, ry] = PK_SEATS[seat]; mkResident(g, npcs, P, x, z);
@@ -8047,9 +8048,9 @@ addEventListener('keydown', (e) => {
 // ---------- atalho: tecla 0 (a pé, na rua) leva você até a porta do Bar do Tonico ----------
 addEventListener('keydown', (e) => {
   if (e.code !== 'Digit0' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || inside || driving || TR.on || BZ.on || PK.on) return;
-  const b = ENTR.find((x) => x.name === 'Bar do Tonico'); if (!b) return;
+  const b = ENTR.find((x) => x.name === 'Bar do Tonico' && CID) || ENTR.filter((x) => x.kind === 'bar').sort((p, q) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z) - Math.hypot(q.x - player.pos.x, q.z - player.pos.z))[0]; if (!b) return;
   e.stopImmediatePropagation(); e.preventDefault();
-  player.pos.set(b.x, 0, b.z); player.vel.set(0, 0); player.facing = Math.atan2(-b.nx, -b.nz); cam.yaw = player.facing + Math.PI; cam.lastMouse = performance.now();
+  player.pos.set(b.x + (CID ? 0 : b.nx * 0.8), b.y || 0, b.z + (CID ? 0 : b.nz * 0.8)); player.vel.set(0, 0); player.facing = Math.atan2(-b.nx, -b.nz); cam.yaw = player.facing + Math.PI; cam.lastMouse = performance.now();
 }, true);
 /*POKER_END*/
 
@@ -8179,7 +8180,7 @@ const F1_DEF = { name: 'F1', color: 0xc4201f, w: 1.9, l: 5.0, h: 0.45, wheelR: 0
 const F1COL = [0xc4201f, 0x2b5fb3, 0xf2c200, 0xeeeeee, 0x2d6a4f, 0xe8791a, 0x8e44ad];
 const F1TEAM = ['vermelha', 'azul', 'amarela', 'branca', 'verde', 'laranja', 'roxa'];
 const F1SND = [];   // carros dos NPCs em corrida, para o som do motor (lido pelo áudio)
-// ---------- modelo do F1 (do protótipo "Mococa Drive — F1"): geometrias compartilhadas entre os 14 carros ----------
+// ---------- modelo do F1 (do protótipo "Mococity — F1"): geometrias compartilhadas entre os 14 carros ----------
 const F1M = (() => {
   const PI = Math.PI; let S = null;
   const tab = (Z, T, z) => { for (let i = 0; i < Z.length - 1; i++) if (z <= Z[i] && z >= Z[i + 1]) { const f = (Z[i] - z) / (Z[i] - Z[i + 1]); return T[i] + (T[i + 1] - T[i]) * f; } return T[T.length - 1]; };
@@ -8709,14 +8710,14 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     const c = caso(A.id); if (A.fase === 'invest') drawCaso(c, A); else drawPerseg(c, A);
   }
   function drawLista() {
-    header('🕵️ Delegacia de Mococa · Casos', 'linear-gradient(90deg,#0d47a1,#6a1b9a)');
+    header('🕵️ Delegacia de Mococity · Casos', 'linear-gradient(90deg,#0d47a1,#6a1b9a)');
     const nx = proximo();
     let h = stats() + '<p>O delegado libera <b>um caso por vez</b>. Resolva o caso aberto para liberar o próximo.</p><div class="lst">';
     for (const c of CASOS) {
       const feito = ST.feitos.includes(c.id), livre = nx && nx.id === c.id;
       h += '<div class="cc ' + (feito || livre ? '' : 'lock') + '" style="background:' + c.cor + '"><small>Caso ' + c.id + ' · nível ' + c.nivel + '</small><b>' + c.emoji + ' ' + c.titulo + '</b><small>' + (feito ? '✅ Resolvido' : livre ? c.resumo + '<br>💵 ' + fmt(c.grana) + ' · ⭐ +' + c.fama : '🔒 Bloqueado') + '</small>' + (livre ? '<br><button class="b" style="background:#1d2333;margin-top:8px" data-pega="' + c.id + '">Pegar este caso</button>' : '') + '</div>';
     }
-    bd.innerHTML = h + '</div>' + (nx ? '' : '<div class="sec" style="margin-top:12px"><h3>🏆 Todos os casos resolvidos!</h3><p>Você é o maior detetive de Mococa.</p></div>');
+    bd.innerHTML = h + '</div>' + (nx ? '' : '<div class="sec" style="margin-top:12px"><h3>🏆 Todos os casos resolvidos!</h3><p>Você é o maior detetive de Mococity.</p></div>');
     const b = bd.querySelector('[data-pega]'); if (b) b.onclick = () => { if (!naDelegacia()) { toast('🕵️ Os casos são pegos dentro da Delegacia'); return; } novoCaso(+b.dataset.pega); };
   }
   function novoCaso(id) {
@@ -8741,7 +8742,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     S.forEach((s, i) => { h += '<div class="sp"><span class="n">' + s.ic + ' ' + s.nome + ' <small style="font-weight:400;color:#666">(' + s.papel + ')</small>' + (A.dicas[i] ? ' <small style="color:#5e35b1">· dica: ' + INT[A.dicas[i]] + '</small>' : '') + '</span>' + INTS.map((k) => '<button class="ib" data-s="' + i + '" data-k="' + k + '"' + (A.perg >= PERG_MAX ? ' disabled' : '') + '>' + INT[k] + '</button>').join('') + '</div>'; });
     h += '</div>';
     // radio
-    h += '<div class="sec"><h3>📻 Rádio Mococa FM</h3>' + (A.radio ? '<p><b>Você ouviu:</b> “' + c.radio.texto + '”</p>' : '<p>Um recado sobre o caso passa no rádio <b>' + (c.radio.hora === 'todos' ? 'a qualquer hora' : 'de ' + c.radio.hora) + '</b>. Entre num carro e ligue a <b>Mococa FM</b> (tecla K, Música ou Notícias) nesse horário. Para mudar a hora do dia, aperte T.</p>') + '</div>';
+    h += '<div class="sec"><h3>📻 Rádio Dulce</h3>' + (A.radio ? '<p><b>Você ouviu:</b> “' + c.radio.texto + '”</p>' : '<p>Um recado sobre o caso passa no rádio <b>' + (c.radio.hora === 'todos' ? 'a qualquer hora' : 'de ' + c.radio.hora) + '</b>. Entre num carro e ligue a <b>Rádio Dulce</b> (tecla K, Música ou Notícias) nesse horário. Para mudar a hora do dia, aperte T.</p>') + '</div>';
     // pistas
     h += '<div class="sec"><h3>🔎 Pistas · classifique cada uma</h3>';
     if (!A.rev.length) h += '<p>Nenhuma pista ainda. Interrogue as pessoas e consulte o mentor.</p>';
@@ -8831,7 +8832,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     trafApply(FUG, 0);
     beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.55, depthWrite: false }));
     scene.add(beacon);
-    toast('🚨 ' + c.culpado + ' está em frente ao Banco Mococa, no ' + c.fuga.veiculo + '. Ele foge em 2 minutos: pegue um carro!');
+    toast('🚨 ' + c.culpado + ' está em frente ao Banco Mococity, no ' + c.fuga.veiculo + '. Ele foge em 2 minutos: pegue um carro!');
   }
   function limpaFuga() {
     if (FUG) { const i = traffic.indexOf(FUG); if (i >= 0) traffic.splice(i, 1); scene.remove(FUG.group); FUG = null; }
@@ -8864,7 +8865,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
       h += '<div class="sec" style="margin-top:12px"><p><b>Como foi:</b> ' + c.culpado + ' — ' + c.motivo + '. ' + c.metodo + '.</p></div><button class="b" id="cdOk">Voltar à lista de casos</button>';
       bd.innerHTML = h; bd.querySelector('#cdOk').onclick = () => { ST.ativo = null; save(); limpaFuga(); tela = 'lista'; draw(); }; return;
     }
-    h += '<div class="sec"><h3>🚨 O culpado vai fugir</h3><p><b>' + c.culpado + '</b> está em frente ao <b>Banco Mococa</b>, no <b>' + c.fuga.veiculo + '</b> (a luz vermelha no céu marca o carro). ' + (A.fase === 'espera' ? 'Ele sai em <b>' + Math.ceil(A.t) + ' s</b>.' : 'Ele já está fugindo!') + '</p><p>Pegue um carro e <b>fique colado nele</b> (a menos de 12 metros) até a polícia chegar: <b>' + A.tp + ' s</b> colado. Se ele se afastar, a barra de fuga sobe; se chegar a ' + PER.fuga_max + ', ele escapa e a gratificação cai pela metade.</p></div><button class="b" id="cdGo">Fechar o caderno e ir</button>';
+    h += '<div class="sec"><h3>🚨 O culpado vai fugir</h3><p><b>' + c.culpado + '</b> está em frente ao <b>Banco Mococity</b>, no <b>' + c.fuga.veiculo + '</b> (a luz vermelha no céu marca o carro). ' + (A.fase === 'espera' ? 'Ele sai em <b>' + Math.ceil(A.t) + ' s</b>.' : 'Ele já está fugindo!') + '</p><p>Pegue um carro e <b>fique colado nele</b> (a menos de 12 metros) até a polícia chegar: <b>' + A.tp + ' s</b> colado. Se ele se afastar, a barra de fuga sobe; se chegar a ' + PER.fuga_max + ', ele escapa e a gratificação cai pela metade.</p></div><button class="b" id="cdGo">Fechar o caderno e ir</button>';
     bd.innerHTML = h; bd.querySelector('#cdGo').onclick = fechar;
   }
   const v3 = new THREE.Vector3();
@@ -8876,7 +8877,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
       hint.style.display = !aberto && naDelegacia() ? 'block' : 'none';
       const A = ST.ativo; if (!A) return; const c = caso(A.id);
       // rádio
-      if (A.fase === 'invest' && !A.radio && driving && (carRadio === 1 || carRadio === 2) && radioHora(c)) { A.radio = true; addLog(A, '📻 Mococa FM: “' + c.radio.texto + '”'); save(); toast('📻 Mococa FM: ' + c.radio.texto); }
+      if (A.fase === 'invest' && !A.radio && driving && (carRadio === 1 || carRadio === 2) && radioHora(c)) { A.radio = true; addLog(A, '📻 Rádio Dulce: “' + c.radio.texto + '”'); save(); toast('📻 Rádio Dulce: ' + c.radio.texto); }
       if (A.fase === 'espera' || A.fase === 'fuga') {
         if (!FUG) { iniciaFuga(c, A); if (A.fase === 'fuga') traffic.push(FUG); }
         const q = driving ? driving.pos : player.pos, d = Math.hypot(FUG.pos.x - q.x, FUG.pos.z - q.z);
@@ -8895,7 +8896,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
           const arrow = '<span style="display:inline-block;transform:rotate(' + (-ang) + 'rad);font-size:22px">⬆️</span>';
           chEl.style.display = 'block';
           chEl.innerHTML = A.fase === 'espera'
-            ? '🚨 ' + c.culpado + ' foge em <b>' + Math.ceil(A.t) + ' s</b> · Banco Mococa<br>' + arrow + ' ' + Math.round(d) + ' m · ' + c.fuga.veiculo
+            ? '🚨 ' + c.culpado + ' foge em <b>' + Math.ceil(A.t) + ' s</b> · Banco Mococity<br>' + arrow + ' ' + Math.round(d) + ' m · ' + c.fuga.veiculo
             : '🚨 PERSEGUIÇÃO · ' + c.fuga.veiculo + ' · ' + arrow + ' ' + Math.round(d) + ' m' + (driving ? '' : '<br><span style="color:#ffd54a">Pegue um carro (F)!</span>') +
               '<div>🚓 Polícia chegando: ' + Math.floor(A.pol) + ' / ' + A.tp + ' s</div><div class="bar"><i style="width:' + Math.min(100, A.pol / A.tp * 100) + '%;background:#1e88e5"></i></div>' +
               '<div>💨 Fuga</div><div class="bar"><i style="width:' + Math.min(100, A.fuga / PER.fuga_max * 100) + '%;background:#ff3b3b"></i></div>';
@@ -8946,7 +8947,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
 {
   const css = (el, t) => { el.style.cssText = t; document.body.appendChild(el); return el; };
   const topR = css(document.createElement('div'), 'position:fixed;top:10px;right:16px;text-align:right;color:#fff;font:700 18px/1.35 Oswald,Impact,sans-serif;letter-spacing:.5px;pointer-events:none;z-index:6;-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:0 2px 0 #000');
-  const RADIOS = ['📻 Rádio desligado', '📻 Mococa FM · Música', '📻 Mococa FM · Notícias', '📻 Rádio ao vivo · internet'];
+  const RADIOS = ['📻 Rádio desligado', '📻 Rádio Dulce · Música', '📻 Rádio Dulce · Notícias', '📻 Rádio ao vivo · internet'];
   let trT = 0, trS = '';
   window.__updateTopR = (dt) => {
     trT -= dt; if (trT > 0) return; trT = 0.3;
@@ -9042,10 +9043,10 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     const s = gSample(pts); return { p: s.p, cum: s.cum, d, idx: 0, nt: performance.now() + 3000 };
   }
   function places() {
-    const L = [], seen = new Set(), add = (name, x, z, ic = '📍') => { if (!name || seen.has(name)) return; seen.add(name); L.push({ name, x, z, ic }); };
+    const L = [], seen = new Set(), add = (name, x, z, ic = '📍') => { if (!name || seen.has(name)) return; seen.add(name); if (/^(Bar|Boteco) d/.test(name)) ic = '🃏'; L.push({ name, x, z, ic }); };
     for (const e of ENTR) if ((e.kind !== 'casa' && e.kind !== 'aluga') || e.name === 'Casa do Protagonista') add(e.name, e.x, e.z, e.name === 'Casa do Protagonista' ? '🏠' : '📍');
     for (const p of GPS_PLACES) add(p.name, p.x, p.z);
-    add('Praça do Coreto', -30, 37, '🌳'); add('Largo do Rosário', 30, 30, '⛪'); add('Posto Mococa', 262, 26, '⛽'); add('Posto Café', -262, 26, '⛽');
+    add('Praça do Coreto', -30, 37, '🌳'); add('Largo do Rosário', 30, 30, '⛪'); add('Posto Mococity', 262, 26, '⛽'); add('Posto Café', -262, 26, '⛽');
     add('Centro Comunitário', NE.ox, NE.oz + 100, '🏛️'); add('Mirante da Lagoa', NE.mirante.x, NE.mirante.z, '🌄'); add('Lagoa Esmeralda', NE.lag.x, NE.lag.z, '🌊');
     for (const A of F1ADS) { let z = A.oz; try { z = A.oz + F1Core.ZS - 9.4; } catch (_) {} add(A.cfg.name, A.ox + F1_GATE.x, z, '🏁'); }
     if (window.ILHA_LUGARES) for (const l of window.ILHA_LUGARES()) add(l.name, l.x, l.z, l.ic);
@@ -9288,7 +9289,7 @@ Colonização|O que mudou com a chegada dos europeus?|Júri simulado; produto: t
 Escravidão e resistência|Como povos africanos construíram o Brasil?|Estações de fontes; produto: mural|2
 Revisão do 1º bimestre: Museu da turma|O que aprendemos?|Cada grupo monta uma sala; produto: mini-museu|5
 O café no Brasil|Por que o café fez cidades crescerem?|Rota do café no mapa; produto: mapa ilustrado|0
-Mococa e o café|Como era Mococa no tempo do café?|Pesquisa no centro histórico; produto: roteiro de visita|5
+Mococity e o café|Como era Mococity no tempo do café?|Pesquisa no centro histórico; produto: roteiro de visita|5
 Imigração|Quem chegou e por quê?|Árvore genealógica e entrevistas; produto: livro de famílias|10
 Trabalho nas fazendas|Como viviam os trabalhadores?|Dramatização com fontes; produto: encenação|6
 Ferrovias e cidade|Como os trilhos mudaram a vida?|Linha do tempo e maquete; produto: maquete da estação|5
@@ -9363,7 +9364,7 @@ function gerarApostila(k) {
   const ul = (a) => '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>', ol = (a) => '<ol>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>';
   const box = (tit, h, extra = '') => '<div class="box ' + extra + '" style="min-height:' + h + 'mm"><b>' + tit + '</b></div>';
   const tbl = (head, rows) => '<table><tr>' + head.map((x) => '<th>' + x + '</th>').join('') + '</tr>' + rows.map((r) => '<tr>' + r.map((x) => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table>';
-  add('<div class="capa"><div class="sel">Instituto Maria Lúcia Ruocco · Centro Comunitário de Mococa</div><h1>' + esc(mat) + '</h1><h2>Apostila do professor · Metodologia ativa</h2><p>30 sequências didáticas para o ano letivo<br>Ensino Fundamental II (6º ao 9º ano), adaptável</p><p class="peq">Material livre para uso educacional. Adapte à realidade da sua turma.</p></div>', 1);
+  add('<div class="capa"><div class="sel">Instituto Maria Lúcia Ruocco · Centro Comunitário de Mococity</div><h1>' + esc(mat) + '</h1><h2>Apostila do professor · Metodologia ativa</h2><p>30 sequências didáticas para o ano letivo<br>Ensino Fundamental II (6º ao 9º ano), adaptável</p><p class="peq">Material livre para uso educacional. Adapte à realidade da sua turma.</p></div>', 1);
   add('<h2>Sumário</h2>' + [1, 2, 3, 4].map((b) => '<h3>' + b + 'º bimestre</h3>' + T.filter((x) => BIM(x.i) === b).map((x) => '<div class="sm"><span>' + (x.i + 1) + '. ' + esc(x.t) + '</span><span>pág. ' + (12 + 2 * x.i) + '</span></div>').join('')).join('') + '<div class="sm"><span><b>Anexos:</b> rubricas, portfólio, autoavaliação, observação, projeto integrador, glossário</span><span>pág. 72</span></div>');
   add('<h2>Apresentação ao professor</h2><p>' + esc(intro) + '</p><p>Esta apostila foi escrita para ser usada <b>durante o ano inteiro</b>. São 30 sequências, aproximadamente uma por semana, deixando cerca de dez semanas livres para provas, recuperação, feriados e imprevistos. Cada sequência ocupa duas páginas: a <b>ficha do professor</b> (objetivo, roteiro de três aulas, materiais e avaliação) e a <b>folha do estudante</b> (registro da investigação), que pode ser fotocopiada.</p><h3>O que é metodologia ativa?</h3><p>É um conjunto de estratégias em que o estudante deixa de ser ouvinte e passa a investigar, discutir, produzir e ensinar. O professor deixa de ser a única fonte e vira mediador: faz boas perguntas, organiza os grupos, devolve feedback e valoriza o processo, não apenas a resposta certa.</p><h3>Três princípios</h3>' + ol(['Parta de uma pergunta ou problema real, de preferência da vida da comunidade.', 'Faça o estudante produzir algo que alguém de fora vai ler, ouvir ou usar.', 'Avalie o caminho (processo), o resultado (produto) e a reflexão do estudante (autoavaliação).']) + '<h3>Centro Comunitário como sala de aula</h3><p>Sempre que possível, leve a turma ao Lago da Cachoeira, ao Museu Dulce Helena, ao Ecoponto, à horta e ao anfiteatro do Instituto. Os quiosques e o Banco Comunitário são ótimos cenários para problemas de consumo, economia e cidadania.</p>');
   add('<h2>Como usar esta apostila (1/2)</h2><h3>Estrutura de cada sequência (3 aulas de 50 minutos)</h3>' + ol(['<b>Aula 1: Problematizar.</b> Apresente a pergunta-motriz, levante saberes prévios com Pense-Par-Compartilhe e registre o que a turma sabe e quer descobrir.', '<b>Aula 2: Investigar.</b> Aplique a estratégia indicada na ficha (passo a passo), com grupos de 4 a 5 estudantes e papéis definidos.', '<b>Aula 3: Produzir e socializar.</b> Finalize o produto, apresente em 3 minutos por grupo, avalie com a rubrica e volte à pergunta-motriz.'].map((x) => x.replace(/<[^>]+>/g, ''))) + '<h3>Antes de começar</h3>' + ul(['Leia a ficha com antecedência e separe os materiais.', 'Fotocopie a folha do estudante, uma por grupo ou por aluno.', 'Combine os papéis do grupo (página 11) e os combinados da sala.', 'Reserve 10 minutos no fim da aula para o registro no portfólio.']) + '<h3>Como adaptar</h3>' + ul(['Turmas grandes: grupos de 5, com relator e porta-voz fixos na semana.', 'Pouco tempo: reduza para 2 aulas, juntando a Aula 1 com a investigação.', 'Sem materiais: troque experimentos por demonstração do professor e discussão.', 'Inclusão: ofereça apoio visual, tempo extra, leitura em voz alta e papéis que valorizem os pontos fortes de cada estudante.']));
@@ -9399,11 +9400,11 @@ const STG = { x: 60, z: 78 };   // anfiteatro (arquibancada em semicírculo, pal
 cy(9, 9, 0.5, 0xb0845a, STG.x, 0, STG.z, 28); bx(14, 6, 0.6, 0x1b5e20, STG.x, 0.5, STG.z - 9); sg('PALESTRAS\nComo usar a apostila · Metodologia Ativa', 13, 4.6, STG.x, 3.7, STG.z - 8.6, '#1b5e20', '#fff', 34);
 for (let r = 0; r < 6; r++) { const rad = 12 + r * 1.8; for (let a = 0.35; a < 2.8; a += 0.13) { const g = new THREE.BoxGeometry(rad * 0.13 + 0.3, 0.45 * (r + 1), 1.5); g.rotateY(Math.atan2(-Math.cos(a), -Math.sin(a))); put(g, STG.x + Math.cos(a) * rad, 0.225 * (r + 1), STG.z + Math.sin(a) * rad, r % 2 ? 0xc8e6c9 : 0xa5d6a7); } }
 colL(STG.x - 10, STG.x + 10, STG.z - 11, STG.z - 8);
-const TEACH = [['Profª Helena (Ciências)', 'Comece pela pergunta, não pela resposta: deixe a turma investigar a água do lago antes de explicar o ciclo da água.', 0xe53935], ['Prof. Marcos (Matemática)', 'Use a feira da comunidade: preço, porcentagem e lucro viram aula quando os alunos vendem de verdade.', 0x1e88e5], ['Profª Cida (História)', 'Entrevistar os mais velhos transforma a história de Mococa em memória viva e em fonte de pesquisa.', 0xfdd835], ['Prof. Zé (Português)', 'Em grupos, escrevam o Jornal da Comunidade: notícia, entrevista e crônica com revisão em duplas.', 0x43a047]];
+const TEACH = [['Profª Helena (Ciências)', 'Comece pela pergunta, não pela resposta: deixe a turma investigar a água do lago antes de explicar o ciclo da água.', 0xe53935], ['Prof. Marcos (Matemática)', 'Use a feira da comunidade: preço, porcentagem e lucro viram aula quando os alunos vendem de verdade.', 0x1e88e5], ['Profª Cida (História)', 'Entrevistar os mais velhos transforma a história de Mococity em memória viva e em fonte de pesquisa.', 0xfdd835], ['Prof. Zé (Português)', 'Em grupos, escrevam o Jornal da Comunidade: notícia, entrevista e crônica com revisão em duplas.', 0x43a047]];
 TEACH.forEach(([n, l, c], i) => npc(STG.x - 6 + i * 4, STG.z - 3, n, 'Professor(a) palestrante', [l, 'A apostila está disponível para baixar no Instituto, é só pegar o seu exemplar.'], c, 0));
 let pal = 0; act(STG.x, STG.z + 4, 6, 'Assistir a uma palestra', () => { const t = TEACH[pal++ % 4]; toast('🎤 ' + t[0] + ': ' + t[1]); });
 // ---- ECO & FINANÇAS ----
-hall(-95, 72, 22, 14, 6, 0xf0e6d0, 0x1565c0, 6); sg('BANCO COMUNITÁRIO DE MOCOCA', 20, 2.4, -95, 4.6, 79.5, '#1565c0', '#fff', 40); act(-95, 83, 4, 'Banco Comunitário', () => toast('🏦 Banco Comunitário: microcrédito para pequenos negócios, poupança solidária e educação financeira. Dica: guarde 10% de tudo o que ganhar.'));
+hall(-95, 72, 22, 14, 6, 0xf0e6d0, 0x1565c0, 6); sg('BANCO COMUNITÁRIO DE MOCOCITY', 20, 2.4, -95, 4.6, 79.5, '#1565c0', '#fff', 40); act(-95, 83, 4, 'Banco Comunitário', () => toast('🏦 Banco Comunitário: microcrédito para pequenos negócios, poupança solidária e educação financeira. Dica: guarde 10% de tudo o que ganhar.'));
 bx(25, 0.4, 15, 0xd9b382, -58, 5, 72); bx(24, 0.5, 14, 0x5f9c4a, -58, 5.4, 72); for (const sx of [-11, 11]) for (const sz of [-6, 6]) cy(0.25, 0.25, 5, 0xc9a06a, -58 + sx, 0, 72 + sz); colL(-70, -46, 64, 80);
 [0x1e88e5, 0xe53935, 0x43a047, 0xfdd835].forEach((c, i) => { bx(1.6, 2, 1.6, c, -66 + i * 2.6, 0, 78); }); sg('♻️ ECOPONTO COOPERATIVO\nTroca de materiais · Feira de trocas', 18, 3, -58, 7, 79.1, '#2e7d32', '#fff', 34);
 act(-62, 80.5, 4.5, 'Reciclar no Ecoponto (+R$ 5)', () => { cashAdd(5); toast('♻️ Você separou o lixo e ganhou R$ 5 no Ecoponto Cooperativo!'); });
@@ -9756,7 +9757,7 @@ try {
 
 /* =========================================================
    ILHAS VIZINHAS — tudo no mesmo jogo.
-   4 ilhas (cada uma com 60% da área de Mococa), uma ponte para cada.
+   4 ilhas (cada uma com 60% da área de Mococity), uma ponte para cada.
    Cada ilha tem o seu desafio, que começa quando você chega lá.
    ========================================================= */
 faseCidade(false);
@@ -10474,7 +10475,7 @@ function buildBar(g){
   var bg=new T.CylinderGeometry(.09,.09,.45,8),bi=new T.InstancedMesh(bg,new T.MeshStandardMaterial({color:'#ffffff',roughness:.3,metalness:.2}),30),o=new T.Object3D(),bc=new T.Color(),bp=['#e63946','#22c3c3','#ffc84a','#8b5cf6','#7bdc7b','#ff8a3d'];
   for(i=0;i<30;i++){var r2=Math.floor(i/10);o.position.set(-3+(i%10)*.66,.25+.8+r2*.7+.22,2.0);o.updateMatrix();bi.setMatrixAt(i,o.matrix);bi.setColorAt(i,bc.set(bp[i%6]))}
   g.add(bi);
-  put(g,sign2('POOL BAR',4.6,1.1,'#ff6bd0',{bg:'#1a0d22'}),0,3.4,-5.4);
+  put(g,sign2('POOL BAR',4.6,1.1,'#ff6bd0',{bg:'#1a0d22'}),0,3.4,-5.4);put(g,sign2('TRUCO · BURACO · POKER',5.2,.6,'#ffd24a',{bg:'#14301f'}),0,2.62,-5.4);
   [[-6.3,-4.2],[6.3,-4.2],[-6.3,4.2],[6.3,4.2]].forEach(function(p){cyl(g,.05,.05,2.8,M('#5b3a22'),p[0],.25,p[1],6);add(g,new T.SphereGeometry(.14,8,8),neonMat('#ff9a3d'),p[0],3.2,p[1],{cast:false})});
   var bt=person('#ffffff','#8d5a3b','#14141c');bt.position.set(0,.25,-1.8);bt.rotation.y=PI;g.add(bt);
   for(i=0;i<4;i++){var gp=randPerson(),a2=.25*PI+i*.17*PI*1.6;gp.position.set(Math.cos(a2)*5.9,0,-Math.sin(a2)*5.9);gp.rotation.y=PI/2+a2*.2+PI*.0;g.add(gp)}
@@ -13159,6 +13160,7 @@ const GAME = JOGOS[ILHA_ID];
         if (L.frente && (L.i === 1 || L.i === 2) && ni < NEG.length) {
           const [kind, nome] = NEG[ni++], [fg, bg] = COR[kind], ox = L.x - 0.02, oz = L.z;
           const l = K.letreiro(nome.toUpperCase(), 8.4, 0.95, fg, bg, { borda: true }); l.position.set(ox - 0.45, 3.55, oz); l.rotation.y = -PI / 2; g.add(l);
+          if (kind === 'bar') { const c = K.letreiro('♠ TRUCO · BURACO · POKER ♥', 5.4, 0.55, '#ffd24a', '#14301f', { borda: true }); c.position.set(ox - 0.5, nome === 'Boteco do Lampião' ? 2.74 : 4.36, oz); c.rotation.y = -PI / 2; g.add(c); }
           const tm = toldoT(bg); for (const dz of [-3.2, 3.2]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), tm); t.position.set(ox - 0.75, 2.75, oz + dz); t.rotation.set(0, -PI / 2, 0); t.rotateX(-0.75); g.add(t); }
           // placa pendurada de ferro
           box(1.1, 0.06, 0.06, M(0x2a2f36), ox - 0.55, 3.0, oz + 1.6, { cast: false }); const pl = K.letreiro(IC[kind] + ' ' + { bar: 'BAR', sucos: 'SUCOS', restaurante: 'COMIDA' }[kind], 1.2, 0.5, fg, bg, { borda: true }); pl.position.set(ox - 1.0, 2.62, oz + 1.6); g.add(pl);
@@ -13170,7 +13172,7 @@ const GAME = JOGOS[ILHA_ID];
           // clientes nas mesinhas e quem trabalha na porta
           const fl = FALA[kind].map((a) => a.map((t) => t.replace('%N', nome)));
           for (const [dz, k] of [[-3.6, 0], [3.6, 1]]) { const p = l2i(g, ox - 2.0 - 0.9, oz + dz); CEN.estaticos.push({ p, ry: RYx + PI / 2, perfil: 'turista', falas: fl[k], job: 'Freguês' }); }
-          { const p = l2i(g, ox - 1.1, oz + 0.9); CEN.estaticos.push({ p, ry: RYx - PI / 2, perfil: 'morador', falas: [['Seja bem-vindo ao ' + nome + '!', 'Pode entrar, aperte E na porta.']][0], job: { bar: 'Dono do bar', sucos: 'Atendente da casa de sucos', restaurante: 'Garçom' }[kind] }); }
+          { const p = l2i(g, ox - 1.1, oz + 0.9); CEN.estaticos.push({ p, ry: RYx - PI / 2, perfil: 'morador', falas: [['Seja bem-vindo ao ' + nome + '!', kind === 'bar' ? 'Lá dentro tem mesa de truco, buraco e poker. Aperte E na porta e venha jogar!' : 'Pode entrar, aperte E na porta.']][0], job: { bar: 'Garçom do bar', sucos: 'Atendente da casa de sucos', restaurante: 'Garçom' }[kind] }); }
         }
       }
       // lampiões nas esquinas e ao longo das calçadas
@@ -13315,7 +13317,7 @@ const GAME = JOGOS[ILHA_ID];
     }
     if (I.id === 'tesouro') {
       const FR = [['O saxofonista na ilhota da piscina toca a noite inteira!', 'A piscina é enorme, parece um lago.'], ['Viemos passar a lua de mel aqui no resort.', 'O jantar no Refeitório Lua é com mesas compridas, todo mundo junto.'], ['A pista de dança acende à noite, com globo e laser.', 'Amanhã cedo vou conhecer a Lagoa Azul.']];
-      CEN.estaticos.push({ p: em(5, 52), ry: RYu, perfil: 'recep', falas: ['Bem-vindo ao Lagoa Dourada Resort!', 'Os blocos de apartamentos ficam em volta da piscina.', 'O bar da piscina abre até meia-noite.'], job: 'Recepcionista do resort' });
+      CEN.estaticos.push({ p: em(5, 52), ry: RYu, perfil: 'recep', falas: ['Bem-vindo ao Lagoa Dourada Resort!', 'Os blocos de apartamentos ficam em volta da piscina.', 'No bar da piscina tem mesa de truco, buraco e poker.'], job: 'Recepcionista do resort' });
       CEN.estaticos.push({ p: em(-14, 86), ry: RYu, perfil: 'porteiro', falas: ['Boa estadia! A entrada do resort é por aqui.', 'Siga a alameda até a rotatória da fonte.'], job: 'Porteiro' });
       for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + 0.3; CEN.estaticos.push({ p: em(Math.cos(a) * 44, -8 + Math.sin(a) * 27), ry: RYu + a + PI / 2, perfil: 'turista', falas: FR[i % 3], job: 'Hóspede' }); }
       CEN.andantes.push({ pts: [em(-60, 36), em(60, 36), em(60, -44), em(-60, -44)], perfil: 'turista', falas: FR[1], loop: true });
@@ -13377,9 +13379,9 @@ for (const { I, G } of PONTES) {   // pontes e placas
   if (!CID && I.id !== MUNDO) continue;
   const br = ilhaPonteMesh(THREE, G.L, G.y0, G.y1, ILHA_SEA_MAIN); br.position.set(G.Ax, 0, G.Az); br.rotation.y = -Math.atan2(G.uz, G.ux); scene.add(br);
   const sg = ilhaPlaca(THREE, [I.nome + ' →'], '#1f5f3a'); sg.position.set(G.Ax + G.ux * 14 - G.uz * 8, 5.2, G.Az + G.uz * 14 + G.ux * 8); sg.scale.multiplyScalar(1.3); scene.add(sg);
-  const sv = ilhaPlaca(THREE, ['← MOCOCA', 'centro da cidade'], '#2b4f7a'); const tv = G.L - 14; sv.position.set(G.Ax + G.ux * tv + G.uz * 8, ILHA_DECK + ILHA_SEA_MAIN + 4.8, G.Az + G.uz * tv - G.ux * 8); scene.add(sv);
+  const sv = ilhaPlaca(THREE, ['← MOCOCITY', 'centro da cidade'], '#2b4f7a'); const tv = G.L - 14; sv.position.set(G.Ax + G.ux * tv + G.uz * 8, ILHA_DECK + ILHA_SEA_MAIN + 4.8, G.Az + G.uz * tv - G.ux * 8); scene.add(sv);
 }
-setTimeout(() => {   // só a ilha deste mundo (em Mococa, nenhuma)
+setTimeout(() => {   // só a ilha deste mundo (em Mococity, nenhuma)
   for (const I of ILHAS) if (I.id === MUNDO) try { const ctx = montarIlha(I); ILHA_CTX.push(ctx); ilhaMapaDesenha(ctx); try { ilhaGenteCria(ctx); } catch (e) { report(e); } } catch (e) { report(e); }
   m27Iniciar();
 }, 0);
@@ -13487,7 +13489,7 @@ window.ILHA_ROTA = (id, ax, az, bx, bz, daPonte) => {
   const ent = ENTR.find((e) => e.via && e.via.length && Math.hypot(e.x - bx, e.z - bz) < 1); if (ent) out.push(...ent.via);
   out.push([bx, bz]); return out;
 };
-const M27_LUGARES = {"cafe":[{"name":"Ilha do Café (chegada da ponte)","x":0,"z":927,"ic":"🏝️"},{"name":"Fazenda Boa Vista (terreiro do café)","x":0,"z":1193,"ic":"☕"},{"name":"Avenida Beira-Rio Canoas (beira-rio iluminada)","x":-260,"z":1616.5,"ic":"🌃"},{"name":"Sala de Arte · Faculdade Sidiney Ruocco","x":46,"z":1857,"ic":"🎓"},{"name":"Sala de Física · Faculdade Sidiney Ruocco","x":58,"z":1857,"ic":"🎓"},{"name":"Sala de Biologia · Faculdade Sidiney Ruocco","x":-46,"z":1857,"ic":"🎓"},{"name":"Sala de Educação Física · Faculdade Sidiney Ruocco","x":-58,"z":1857,"ic":"🎓"},{"name":"Sala de Sociologia · Faculdade Sidiney Ruocco","x":67.2,"z":1911.4,"ic":"🎓"},{"name":"Sala de Matemática · Faculdade Sidiney Ruocco","x":67.2,"z":1931.4,"ic":"🎓"},{"name":"Sala de História · Faculdade Sidiney Ruocco","x":67.2,"z":1951.4,"ic":"🎓"},{"name":"Sala de Filosofia · Faculdade Sidiney Ruocco","x":-67.2,"z":1911.4,"ic":"🎓"},{"name":"Faculdade de Comércio Sidiney Ruocco","x":0,"z":1856.2,"ic":"🎓"},{"name":"Bar do Cafezal · Largo do Café","x":-105.5,"z":1579.2,"ic":"🍺"},{"name":"Casa de Sucos da Fazenda · Largo do Café","x":-94.5,"z":1579.2,"ic":"🥤"},{"name":"Restaurante Beira-Canoas · Largo do Café","x":42.5,"z":1553.8,"ic":"🍽️"},{"name":"Boteco do Tropeiro · Largo do Café","x":53.5,"z":1553.8,"ic":"🍺"},{"name":"Largo do Café (centro histórico)","x":48,"z":1556.5,"ic":"🏘️"},{"name":"Empório dos Sucos · Largo do Café","x":94.5,"z":1561.4,"ic":"🥤"},{"name":"Cantina da Colheita · Largo do Café","x":105.5,"z":1561.4,"ic":"🍽️"},{"name":"Cachoeira do Véu (lago)","x":-215,"z":1736.4,"ic":"💧"},{"name":"Bosque dos Ipês e Campo de Flores","x":210,"z":1753.4,"ic":"🌸"}],"rally":[{"name":"Ilha do Rally (chegada da ponte)","x":1033.4,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Vermelho (beira-rio iluminada)","x":1789.6,"z":260,"ic":"🌃"},{"name":"Aurum Grand Casino","x":1945.5,"z":0,"ic":"🎰"},{"name":"Bar do Piloto · Largo da Largada","x":1752.2,"z":105.5,"ic":"🍺"},{"name":"Sucos Pit Stop · Largo da Largada","x":1752.2,"z":94.5,"ic":"🥤"},{"name":"Restaurante Rio Vermelho · Largo da Largada","x":1726.9,"z":-42.5,"ic":"🍽️"},{"name":"Boteco da Largada · Largo da Largada","x":1726.9,"z":-53.5,"ic":"🍺"},{"name":"Largo da Largada (centro histórico)","x":1729.6,"z":-48,"ic":"🏘️"},{"name":"Casa de Sucos Bandeirada · Largo da Largada","x":1734.4,"z":-94.5,"ic":"🥤"},{"name":"Cantina do Grid · Largo da Largada","x":1734.4,"z":-105.5,"ic":"🍽️"},{"name":"Cânion das Torres (rochas vermelhas)","x":1512.4,"z":205,"ic":"🏜️"},{"name":"Arcos de Pedra","x":1510.4,"z":-215,"ic":"🪨"}],"tesouro":[{"name":"Ilha da Lagoa (chegada da ponte)","x":-915.6,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Esmeralda (beira-rio iluminada)","x":-1719.1,"z":-260,"ic":"🌃"},{"name":"Lagoa Dourada Resort","x":-1804,"z":0,"ic":"🏨"},{"name":"Bar da Lagoa · Largo da Lagoa","x":-1664,"z":94.5,"ic":"🍺"},{"name":"Sucos Esmeralda · Largo da Lagoa","x":-1664,"z":105.5,"ic":"🥤"},{"name":"Restaurante do Pescador · Largo da Lagoa","x":-1665.6,"z":146.5,"ic":"🍽️"},{"name":"Boteco do Cais · Largo da Lagoa","x":-1665.6,"z":157.5,"ic":"🍺"},{"name":"Largo da Lagoa (centro histórico)","x":-1668.3,"z":152,"ic":"🏘️"},{"name":"Casa de Sucos Maré · Largo da Lagoa","x":-1665.6,"z":198.5,"ic":"🥤"},{"name":"Peixaria Dourada · Largo da Lagoa","x":-1665.6,"z":209.5,"ic":"🍽️"},{"name":"Lagoa Azul (cascata)","x":-1458,"z":230,"ic":"🏝️"},{"name":"Gameleira Gigante","x":-1604,"z":-170,"ic":"🌳"}],"vulcao":[{"name":"Ilha do Vulcão (chegada da ponte)","x":0,"z":-1022,"ic":"🏝️"},{"name":"Avenida Beira-Rio das Termas (beira-rio iluminada)","x":260,"z":-1767.7,"ic":"🌃"},{"name":"Rua dos Casarões I","x":46,"z":-1934.6,"ic":"🏛️"},{"name":"Rua dos Casarões II","x":-46,"z":-1934.6,"ic":"🏛️"},{"name":"Praça do Coreto (Vila dos Casarões)","x":0,"z":-1934.6,"ic":"🎶"},{"name":"Bar das Termas · Largo das Termas","x":105.5,"z":-1730.3,"ic":"🍺"},{"name":"Sucos da Cratera · Largo das Termas","x":94.5,"z":-1730.3,"ic":"🥤"},{"name":"Restaurante Basalto · Largo das Termas","x":53.5,"z":-1707.8,"ic":"🍽️"},{"name":"Boteco do Lampião · Largo das Termas","x":42.5,"z":-1707.8,"ic":"🍺"},{"name":"Largo das Termas (centro histórico)","x":48,"z":-1710.5,"ic":"🏘️"},{"name":"Casa de Sucos Brasa · Largo das Termas","x":-42.5,"z":-1705,"ic":"🥤"},{"name":"Cantina do Vulcão · Largo das Termas","x":-53.5,"z":-1705,"ic":"🍽️"},{"name":"Termas do Vulcão (águas quentes)","x":165,"z":-1908.6,"ic":"♨️"},{"name":"Colunas de Basalto","x":-175,"z":-1920.6,"ic":"⬡"}]};
+const M27_LUGARES = {"cafe":[{"name":"Ilha do Café (chegada da ponte)","x":0,"z":927,"ic":"🏝️"},{"name":"Fazenda Boa Vista (terreiro do café)","x":0,"z":1193,"ic":"☕"},{"name":"Avenida Beira-Rio Canoas (beira-rio iluminada)","x":-260,"z":1616.5,"ic":"🌃"},{"name":"Sala de Arte · Faculdade Sidiney Ruocco","x":46,"z":1857,"ic":"🎓"},{"name":"Sala de Física · Faculdade Sidiney Ruocco","x":58,"z":1857,"ic":"🎓"},{"name":"Sala de Biologia · Faculdade Sidiney Ruocco","x":-46,"z":1857,"ic":"🎓"},{"name":"Sala de Educação Física · Faculdade Sidiney Ruocco","x":-58,"z":1857,"ic":"🎓"},{"name":"Sala de Sociologia · Faculdade Sidiney Ruocco","x":67.2,"z":1911.4,"ic":"🎓"},{"name":"Sala de Matemática · Faculdade Sidiney Ruocco","x":67.2,"z":1931.4,"ic":"🎓"},{"name":"Sala de História · Faculdade Sidiney Ruocco","x":67.2,"z":1951.4,"ic":"🎓"},{"name":"Sala de Filosofia · Faculdade Sidiney Ruocco","x":-67.2,"z":1911.4,"ic":"🎓"},{"name":"Faculdade de Comércio Sidiney Ruocco","x":0,"z":1856.2,"ic":"🎓"},{"name":"Bar do Cafezal · Largo do Café","x":-105.5,"z":1579.2,"ic":"🍺"},{"name":"Casa de Sucos da Fazenda · Largo do Café","x":-94.5,"z":1579.2,"ic":"🥤"},{"name":"Restaurante Beira-Canoas · Largo do Café","x":42.5,"z":1553.8,"ic":"🍽️"},{"name":"Boteco do Tropeiro · Largo do Café","x":53.5,"z":1553.8,"ic":"🍺"},{"name":"Largo do Café (centro histórico)","x":48,"z":1556.5,"ic":"🏘️"},{"name":"Empório dos Sucos · Largo do Café","x":94.5,"z":1561.4,"ic":"🥤"},{"name":"Cantina da Colheita · Largo do Café","x":105.5,"z":1561.4,"ic":"🍽️"},{"name":"Cachoeira do Véu (lago)","x":-215,"z":1736.4,"ic":"💧"},{"name":"Bosque dos Ipês e Campo de Flores","x":210,"z":1753.4,"ic":"🌸"}],"rally":[{"name":"Ilha do Rally (chegada da ponte)","x":1033.4,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Vermelho (beira-rio iluminada)","x":1789.6,"z":260,"ic":"🌃"},{"name":"Aurum Grand Casino","x":1945.5,"z":0,"ic":"🎰"},{"name":"Bar do Piloto · Largo da Largada","x":1752.2,"z":105.5,"ic":"🍺"},{"name":"Sucos Pit Stop · Largo da Largada","x":1752.2,"z":94.5,"ic":"🥤"},{"name":"Restaurante Rio Vermelho · Largo da Largada","x":1726.9,"z":-42.5,"ic":"🍽️"},{"name":"Boteco da Largada · Largo da Largada","x":1726.9,"z":-53.5,"ic":"🍺"},{"name":"Largo da Largada (centro histórico)","x":1729.6,"z":-48,"ic":"🏘️"},{"name":"Casa de Sucos Bandeirada · Largo da Largada","x":1734.4,"z":-94.5,"ic":"🥤"},{"name":"Cantina do Grid · Largo da Largada","x":1734.4,"z":-105.5,"ic":"🍽️"},{"name":"Cânion das Torres (rochas vermelhas)","x":1512.4,"z":205,"ic":"🏜️"},{"name":"Arcos de Pedra","x":1510.4,"z":-215,"ic":"🪨"}],"tesouro":[{"name":"Ilha da Lagoa (chegada da ponte)","x":-915.6,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Esmeralda (beira-rio iluminada)","x":-1719.1,"z":-260,"ic":"🌃"},{"name":"Lagoa Dourada Resort","x":-1804,"z":0,"ic":"🏨"},{"name":"Bar da Lagoa · Largo da Lagoa","x":-1664,"z":94.5,"ic":"🍺"},{"name":"Sucos Esmeralda · Largo da Lagoa","x":-1664,"z":105.5,"ic":"🥤"},{"name":"Restaurante do Pescador · Largo da Lagoa","x":-1665.6,"z":146.5,"ic":"🍽️"},{"name":"Boteco do Cais · Largo da Lagoa","x":-1665.6,"z":157.5,"ic":"🍺"},{"name":"Largo da Lagoa (centro histórico)","x":-1668.3,"z":152,"ic":"🏘️"},{"name":"Casa de Sucos Maré · Largo da Lagoa","x":-1665.6,"z":198.5,"ic":"🥤"},{"name":"Peixaria Dourada · Largo da Lagoa","x":-1665.6,"z":209.5,"ic":"🍽️"},{"name":"Lagoa Azul (cascata)","x":-1458,"z":230,"ic":"🏝️"},{"name":"Gameleira Gigante","x":-1604,"z":-170,"ic":"🌳"},{"name":"Bar da Piscina","x":-1878,"z":16,"ic":"🃏"}],"vulcao":[{"name":"Ilha do Vulcão (chegada da ponte)","x":0,"z":-1022,"ic":"🏝️"},{"name":"Avenida Beira-Rio das Termas (beira-rio iluminada)","x":260,"z":-1767.7,"ic":"🌃"},{"name":"Rua dos Casarões I","x":46,"z":-1934.6,"ic":"🏛️"},{"name":"Rua dos Casarões II","x":-46,"z":-1934.6,"ic":"🏛️"},{"name":"Praça do Coreto (Vila dos Casarões)","x":0,"z":-1934.6,"ic":"🎶"},{"name":"Bar das Termas · Largo das Termas","x":105.5,"z":-1730.3,"ic":"🍺"},{"name":"Sucos da Cratera · Largo das Termas","x":94.5,"z":-1730.3,"ic":"🥤"},{"name":"Restaurante Basalto · Largo das Termas","x":53.5,"z":-1707.8,"ic":"🍽️"},{"name":"Boteco do Lampião · Largo das Termas","x":42.5,"z":-1707.8,"ic":"🍺"},{"name":"Largo das Termas (centro histórico)","x":48,"z":-1710.5,"ic":"🏘️"},{"name":"Casa de Sucos Brasa · Largo das Termas","x":-42.5,"z":-1705,"ic":"🥤"},{"name":"Cantina do Vulcão · Largo das Termas","x":-53.5,"z":-1705,"ic":"🍽️"},{"name":"Termas do Vulcão (águas quentes)","x":165,"z":-1908.6,"ic":"♨️"},{"name":"Colunas de Basalto","x":-175,"z":-1920.6,"ic":"⬡"}]};
 window.ILHA_LUGARES = () => {
   const L = [];
   for (const { I, G } of PONTES) L.push({ name: 'Ponte para a ' + I.nome, x: G.Ax - G.ux * 6, z: G.Az - G.uz * 6, ic: '🌉' });
@@ -13512,7 +13514,7 @@ window.ILHA_PULO = () => 7;
 
 /* ===== MOCOCITY 2027 · passagem pela ponte e jogo guardado ===== */
 
-const m27Nome = (id) => (id === 'mococa' ? 'Mococa' : ilhaPorId(id).nome);
+const m27Nome = (id) => (id === 'mococa' ? 'Mococity' : ilhaPorId(id).nome);
 function m27Guardar(para) {
   if (!M27.pronto) return;
   try {
@@ -13575,7 +13577,7 @@ function m27Iniciar() {
     } else setTimeout(() => toast('🏠 Esta é a sua casa, a antiga Casa Mocca, em frente à Matriz'), 1500);
     if (!CID) toast('🏝️ ' + m27Nome(MUNDO));
   } catch (err) { report(err); }
-  m27Junta(); m27Sombras(); M27.pronto = true;
+  m27Bares(); m27Junta(); m27Sombras(); M27.pronto = true;
   setInterval(() => m27Guardar(), 15000);
   addEventListener('pagehide', () => { if (!M27.saindo) m27Guardar(); });
   if (parent !== window) { startEl.style.display = 'none'; window.focus(); }
@@ -13646,3 +13648,30 @@ function heroiQuadro(dt) {
   if (!H.p) return; const v = spriteOn && heroMode === 'gente' && !heroGLB; H.p.raiz.visible = v; if (!v || !playerGroup.visible) { H.p.pos = null; return; }
   H.p.passo(performance.now() / 1000, dt, bubbleT > 0 && bubbleObj === playerGroup, playerGroup.userData, true);
 }
+
+/* ===== MOCOCITY 2027 · BARES E BOTECOS DAS ILHAS =====
+   Todo bar tem as três mesas do Bar do Tonico (truco, buraco e poker), com o seu próprio dono. */
+const BAR_DONOS = {
+  'Bar do Cafezal': ['Seu Bento', 'm', 61], 'Boteco do Tropeiro': ['Chico Tropeiro', 'm', 54],
+  'Bar do Piloto': ['Seu Nando', 'm', 49], 'Boteco da Largada': ['Dona Zefa', 'f', 58],
+  'Bar da Lagoa': ['Seu Ribamar', 'm', 63], 'Boteco do Cais': ['Dona Janaína', 'f', 47], 'Bar da Piscina': ['Théo', 'm', 34],
+  'Bar das Termas': ['Seu Firmino', 'm', 66], 'Boteco do Lampião': ['Dona Cida', 'f', 60],
+};
+let M27_NO_BAR = false;
+buildInterior = ((o) => function (kind, name) {
+  const D = kind === 'bar' && BAR_DONOS[name], P = D && PEOPLE.find(barDono); if (!P) return o(kind, name);
+  const velho = { ...P }; Object.assign(P, { name: D[0], sex: D[1], age: D[2], job: D[1] === 'f' ? 'Dona do bar' : 'Dono do bar', fam: {}, lines: ['Seja bem-vindo ao ' + name + '! Quer uma partida? Tem truco, buraco e poker.', 'É só sentar numa das mesas ou apertar 1, 2 ou 3.', 'Aqui o jogo é amigo: quem perde paga a próxima rodada!'] });
+  try { return o(kind, name); } finally { Object.assign(P, velho); }
+})(buildInterior);
+function m27Bares() {   // o Bar da Piscina do resort também ganha porta para o salão de jogos
+  if (MUNDO !== 'tesouro' || ENTR.some((e) => e.name === 'Bar da Piscina')) return;
+  let b = null; scene.updateMatrixWorld(true); scene.traverse((o) => { if (!b && o.userData && o.userData.id === 'bar') b = o; }); if (!b) return;
+  const p = b.localToWorld(new THREE.Vector3(0, 0, -6.2)), q = b.localToWorld(new THREE.Vector3(0, 0, -7.2)), l = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+  ENTR.push({ kind: 'bar', name: 'Bar da Piscina', x: p.x, z: p.z, nx: (q.x - p.x) / l, nz: (q.z - p.z) / l, r: 2.6, y: p.y, semHora: true });
+}
+mkResident = ((o) => function (g, npcs, P, x, z) {   // muita gente sentada: plaquinhas menores e que não tampam a mesa
+  const n = g.children.length, r = o(g, npcs, P, x, z);
+  if (M27_NO_BAR) for (const c of g.children.slice(n)) if (c.isSprite) { c.scale.set(1.15, 0.19, 1); c.position.y -= 0.22; }
+  return r;
+})(mkResident);
+buildInterior = ((o) => function (kind, name) { M27_NO_BAR = kind === 'bar'; try { return o(kind, name); } finally { M27_NO_BAR = false; } })(buildInterior);
