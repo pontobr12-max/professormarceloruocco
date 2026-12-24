@@ -314,7 +314,7 @@ const ILHAS = [
   { id: 'tesouro', nome: 'Ilha da Lagoa', jogo: '', arq: 'ilha-tesouro.html', lado: 'oeste', dir: Math.PI, R0: 695.36, cx: -1655.99, cz: 0,
     h: [[0.06, 2, 2.6], [0.06, 3, 0.9], [0.03, 4, 1.7], [0.02, 7, 0.3]], grama: 0x3e8a3c, terra: 0x6a5a34, areia: 0xf0e0b0 },
   { id: 'vulcao', nome: 'Ilha do Vulcão', jogo: '', arq: 'ilha-vulcao.html', lado: 'norte', dir: -Math.PI / 2, R0: 695.71, cx: 0, cz: -1704.57,
-    h: [[0.05, 2, 0.1], [0.05, 3, 2.4], [0.035, 5, 1.2], [0.015, 9, 2.9]], grama: 0x6a6a52, terra: 0x4a4440, areia: 0x55504a },
+    h: [[0.05, 2, 0.1], [0.05, 3, 2.4], [0.035, 5, 1.2], [0.015, 9, 2.9]], grama: 0x5d9f45, terra: 0x7d6a48, areia: 0xe8d9ac },
 ];
 const ilhaPorId = (id) => ILHAS.find((I) => I.id === id);
 function ilhaR(I, th) { let f = 1; for (const [a, k, p] of I.h) f += a * Math.sin(k * th + p); return I.R0 * f; }
@@ -447,6 +447,74 @@ function ilhaPonteQ(G, x, z) { const dx = x - G.Ax, dz = z - G.Az; return { t: d
 
 /* ===== rio de ponta a ponta, avenida marginal, estradas e área do grande marco de cada ilha =====
    u = eixo do centro da ilha para a ponte (Mococity); v = eixo perpendicular. O rio corre ao longo de v. */
+/* ===== MOCOCITY 2027 · ILHA DO VULCÃO: vulcão extinto, ilha repleta de flores =====
+   A cor do chão (de longe) e as flores (de perto) saem da mesma função, então os campos combinam. */
+const FLOR_CORES = [0xe8457f, 0xffd21f, 0xb06ce0, 0xffffff, 0xff7a2e, 0x8a63e8, 0xf28bb8, 0xe5322d, 0xffe88a];
+const florSm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function florCampo(I, x, z) {   // -> [cor, densidade 0..1]
+  const C = ilhaCone(I), rc = Math.hypot(x - C.x, z - C.z);
+  if (rc < C.r - 6) {   // encosta do vulcão: faixas de flores em espiral, como tapetes
+    if (rc < 37) return [0xffffff, 0]; const a = Math.atan2(z - C.z, x - C.x) / (Math.PI * 2) + rc / 420 + ilhaNoise(x / 26, z / 26, 3) * 0.012, k = (a + 4) * 18, f = k - Math.floor(k);
+    return [FLOR_CORES[(Math.floor(k) * 4) % 18 % FLOR_CORES.length], 0.95 * florSm(0, 0.1, f) * florSm(1, 0.9, f)];
+  }
+  const n = ilhaNoise(x / 110, z / 110, 31) * 0.5 + 0.5, m = ilhaNoise(x / 34, z / 34, 47), i = Math.floor(n * 11) % FLOR_CORES.length;
+  return [FLOR_CORES[i], florSm(-0.75, -0.1, m)];
+}
+function florLivre(I, x, z) {
+  if (ilhaDin(I, x, z) < 30) return false; const C = ilhaCone(I), q = ilhaRioS(I, x, z), L = ilhaLay(I);
+  if (Math.hypot(x - C.x, z - C.z) < 36 || Math.abs(q.s) < 43 || L.roadQ(x, z).d < 7.5) return false;
+  if (q.u > -314 && q.u < -148 && Math.abs(q.v) < 18) {   // jardins da praça do coreto, fora dos caminhos e das fontes
+    const lx = q.u + 230, a = Math.abs(q.v); return a > 3 && Math.abs(lx) > 3 && Math.abs(lx + 60) > 3 && Math.abs(lx - 50) > 3 && Math.hypot(lx, a) > 11 && Math.hypot(lx + 60, a) > 7.5 && Math.hypot(lx - 50, a) > 7.5;
+  }
+  if (q.u > -324 && q.u < -108 && Math.abs(q.v) < 84) return false;       // vila dos casarões
+  if (q.u > -548 && q.u < -333 && Math.abs(q.v) < 108) return false;      // campus da faculdade
+  if (ilhaVilaD(I, q.u, q.v).d < 13) return false;
+  if (Math.abs(q.v - florTrilhaV(q.u)) < 2.4 && q.u > C.z * 0 + 330 && q.u < 520) return false;
+  for (const r of ilhaReservas(I)) if (Math.hypot(x - r[0], z - r[1]) < r[2] - 6) return false;
+  return true;
+}
+const florTrilhaV = (u) => 14 * Math.sin((u - 336) / 26) * florSm(336, 360, u);   // trilha que sobe até a beira da cratera
+function floresCria(I, H) {   // canteiro que anda com o jogador: flores densas em toda a ilha, com custo fixo
+  const R = [40, 60, 80][GRAF], CEL = [2.7, 2.1, 1.75][GRAF], N = Math.ceil(R * 2 / CEL), pos = [], nor = [], cor = [], flor = [];
+  const tri = (a, b, c, k, f, n) => { for (const p of [a, b, c]) { pos.push(...p); nor.push(...(n || [0, 1, 0])); cor.push(...k); flor.push(f); } };
+  let s = 7; const r01 = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, petala = GRAF === 0 ? 5 : 6;
+  const NF = [7, 12, 14][GRAF]; for (let i = 0; i < NF; i++) {   // várias flores por tufo
+    const a = i * 2.4, d = 0.12 + Math.sqrt(i / NF) * CEL * 0.52, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.3 + r01() * 0.32, w = 0.15 + r01() * 0.1, ix = (r01() - 0.5) * 0.12, iz = (r01() - 0.5) * 0.12;
+    for (let k = 0; k < petala; k++) { const b0 = k / petala * 6.283, b1 = (k + 0.82) / petala * 6.283, v = k % 2 ? 1 : 0.88; tri([x, h, z], [x + Math.cos(b1) * w, h + 0.05 + Math.cos(b1) * ix, z + Math.sin(b1) * w], [x + Math.cos(b0) * w, h + 0.05 + Math.cos(b0) * iz, z + Math.sin(b0) * w], [v, v, v], 1); }
+    const m = w * 0.32; tri([x - m, h + 0.045, z - m * 0.6], [x, h + 0.05, z + m], [x + m, h + 0.045, z - m * 0.6], [1, 0.78, 0.12], 0);
+    tri([x - 0.018, 0, z], [x, h, z], [x + 0.018, 0, z], [0.25, 0.56, 0.2], 0);
+    for (let k = 0; k < 3; k++) { const b = a + 1 + k * 2.1, l = 0.24 + r01() * 0.14; tri([x + Math.cos(b + 0.7) * 0.09, 0.02, z + Math.sin(b + 0.7) * 0.09], [x + Math.cos(b) * l, 0.16 + r01() * 0.1, z + Math.sin(b) * l], [x + Math.cos(b - 0.7) * 0.09, 0.02, z + Math.sin(b - 0.7) * 0.09], [0.3, 0.62 + r01() * 0.14, 0.2], 0); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); g.setAttribute('flor', new THREE.Float32BufferAttribute(flor, 1));
+  const U = { uT: { value: 0 }, uC: { value: new THREE.Vector2() }, uR: { value: R } };
+  const mt = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  mt.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float flor; uniform float uT, uR; uniform vec2 uC;')
+      .replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\nvColor *= mix(vec3(1.), instanceColor, flor);\n#endif')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 pI = vec2(instanceMatrix[3][0], instanceMatrix[3][2]); float kF = 1. - smoothstep(uR * .78, uR * .98, distance(pI, uC)); transformed *= kF; transformed.x += sin(uT * 1.7 + pI.x * .35 + pI.y * .2) * .07 * position.y; transformed.z += cos(uT * 1.3 + pI.y * .3) * .05 * position.y;')
+      .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalMatrix * vec3(0., 1., 0.);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+  };
+  const im = new THREE.InstancedMesh(g, mt, N * N); im.frustumCulled = false; im.receiveShadow = false; im.castShadow = false; im.userData.solto = true;
+  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * N * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  const dono = new Int32Array(N * N * 2).fill(1e9), o = new THREE.Object3D(), c = new THREE.Color(), Z = new THREE.Matrix4().makeScale(0, 0, 0); let ux = 1e9, uz = 1e9;
+  const mod = (a) => ((a % N) + N) % N;
+  function anda(px, pz, t) {
+    U.uT.value = t; U.uC.value.set(px, pz); const cx = Math.floor(px / CEL), cz = Math.floor(pz / CEL); if (cx === ux && cz === uz) return; ux = cx; uz = cz; let mudou = false;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const gx = cx - (N >> 1) + i, gz = cz - (N >> 1) + j, k = mod(gz) * N + mod(gx); if (dono[k * 2] === gx && dono[k * 2 + 1] === gz) continue; dono[k * 2] = gx; dono[k * 2 + 1] = gz; mudou = true;
+      const h1 = ilhaHash(gx, gz, 5), h2 = ilhaHash(gx, gz, 6), h3 = ilhaHash(gx, gz, 7), x = (gx + 0.2 + h1 * 0.6) * CEL, z = (gz + 0.2 + h2 * 0.6) * CEL, [hex, d] = florCampo(I, x, z);
+      if (h3 > d * 0.92 || !florLivre(I, x, z)) { im.setMatrixAt(k, Z); continue; }
+      const y = H(x, z); o.position.set(x, y - 0.04, z); o.rotation.set(Math.atan((H(x, z + 0.8) - y) / 0.8) * -1, h1 * 6.28, 0); o.rotation.order = 'XYZ'; if (Math.abs(o.rotation.x) > 0.01) o.rotation.y = 0; o.rotation.z = Math.atan((H(x + 0.8, z) - y) / 0.8);
+      o.scale.setScalar(0.85 + h2 * 0.5); o.updateMatrix(); im.setMatrixAt(k, o.matrix);
+      im.setColorAt(k, c.setHex(h2 > 0.86 ? FLOR_CORES[Math.floor(h1 * FLOR_CORES.length)] : hex));
+    }
+    if (mudou) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+  }
+  return { im, anda };
+}
+
 const ILHA_LAY = {
   cafe:    { marco: 'faculdade', uF: -236, rect: [-440, -228, -125, 125], acesso: [[-200, 0], [-300, -78], [-400, 0]],
              lagos: [[-215, -215, 26]], belas: [['cachoeira', -228, -215, 46], ['ipes', -200, 210, 62]] },
@@ -454,7 +522,7 @@ const ILHA_LAY = {
              lagos: [], belas: [['canion', 150, -205, 66], ['arcos', 170, 215, 50]] },
   tesouro: { marco: 'resort',    uF: -128, rect: [-318, -120, -96, 96],   acesso: [[0, 0]], uC: -232,
              lagos: [[150, 230, 42]], belas: [['lagoa', 150, 230, 64], ['arvore', 40, -170, 34]] },
-  vulcao:  { marco: 'casaroes',  uF: -128, rect: [-340, -112, -82, 82],   acesso: [[-120, 0], [-200, 240]], vEnd: 240,
+  vulcao:  { marco: 'casaroes',  uF: -128, rect: [-340, -112, -82, 82], rect2: [-556, -330, -122, 122], uFac: -348, acesso: [[-120, 0], [-200, 240]], vEnd: 240,
              lagos: [], belas: [['termas', -240, -165, 40], ['basalto', -250, 175, 36]] },
 };
 const ilhaRioU = (v) => -80 + 26 * Math.sin(v / 95 + 0.7) + 11 * Math.sin(v / 37 + 1.9);
@@ -501,6 +569,7 @@ function ilhaLay(I) {
 // distância (assinada) ao eixo do rio: + do lado da ponte
 function ilhaRioS(I, x, z) { const U = ilhaUV(I), u = x * U.ux + z * U.uz, v = x * U.vx + z * U.vz; return { s: u - ilhaRioU(v), u, v }; }
 // altura final do terreno: base + rio/avenida + área do marco + estradas
+function ilhaRect2D(L, u, v) { const r = L.rect2; return r ? Math.hypot(Math.max(r[0] - u, 0, u - r[1]), Math.max(r[2] - v, 0, v - r[3])) : 1e9; }
 function ilhaH(I, x, z) {
   let y = ilhaHBase(I, x, z);
   if (!ILHA_LAY[I.id]) return y;
@@ -517,7 +586,7 @@ function ilhaH(I, x, z) {
       y = din < 0 ? Math.min(y, r) : r;
     }
     // área plana do grande marco
-    const [u0, u1, v0, v1] = Ly.rect, du = Math.max(u0 - u, 0, u - u1), dv = Math.max(v0 - v, 0, v - v1), dr = Math.hypot(du, dv);
+    const [u0, u1, v0, v1] = Ly.rect, du = Math.max(u0 - u, 0, u - u1), dv = Math.max(v0 - v, 0, v - v1), dr = Math.min(Math.hypot(du, dv), ilhaRect2D(Ly.L, u, v));
     if (dr < 50) y = Ly.hL + (y - Ly.hL) * ilhaSm(0, 50, dr);
     if (as > 40.5) { const vq = ilhaVilaD(I, u, v); if (vq.q && vq.d < 44) y += (vq.q.lvl - y) * (vq.d < 14 ? 1 : ilhaSm(44, 14, vq.d)) * ilhaSm(40.5, 43, as); }
     if (I.id === 'tesouro') { const pd = ilhaPiscinaD(-v, u - Ly.L.uC); if (pd < (ILHA_MESH ? 9 : 0)) y = Ly.hL - 1.32; }
@@ -5582,7 +5651,7 @@ function updatePlayer(dt) {
   player.vy -= 20 * dt;
   player.pos.y += player.vy * dt;
   if (player.pos.y <= gy) { player.pos.y = gy; player.vy = 0; player.grounded = true; }
-  if (player.pos.y > 20 && !window.MIRANTE_VIU) { window.MIRANTE_VIU = true; toast('🌄 Mirante da Lagoa — vista de cima! Desça pela escada.'); } else if (player.pos.y < 5) window.MIRANTE_VIU = false;
+  if (CID && player.pos.y > 20 && !window.MIRANTE_VIU) { window.MIRANTE_VIU = true; toast('🌄 Mirante da Lagoa — vista de cima! Desça pela escada.'); } else if (player.pos.y < 5) window.MIRANTE_VIU = false;
 
   collidePlayer();
 
@@ -9896,7 +9965,7 @@ function ilhaFonte(K, x, z, r, alt) {
 
 
 /* ===== FACULDADE DE COMÉRCIO "SIDINEY RUOCCO" (Ilha do Café) — campus neoclássico, +z = frente (avenida) ===== */
-function construirFaculdade(root) {
+function construirFaculdade(root, un2) {
   const K = ilhaKit(root), { T, M, add, box, cyl, neon, glow, canvasT, fachada, letreiro, col, porta, poste, palmeira } = K, PI = Math.PI;
   const pedra = M(0xefe6d2, { roughness: 0.7 }), branco = M(0xfaf7ee, { roughness: 0.5 }), ouro = M(0xd9ad3c, { metalness: 0.85, roughness: 0.28 }), cobre = M(0x6fa58f, { metalness: 0.55, roughness: 0.4 }), telhado = M(0x55606b, { metalness: 0.3, roughness: 0.5 }), grama = M(0x4f9a46, { roughness: 1 }), escuro = M(0x2b2f36, { metalness: 0.5, roughness: 0.4 });
   const piso = new T.MeshStandardMaterial({ map: canvasT(256, 256, (x, w, h) => { x.fillStyle = '#d9d1c1'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#cfc6b4' : '#e4ddcf'; x.fillRect(i * 32 + 1, j * 32 + 1, 30, 30); } x.strokeStyle = '#b8ae99'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); }, [26, 9]), roughness: 0.85 }); envMats.push(piso);
@@ -9909,6 +9978,7 @@ function construirFaculdade(root) {
   // monumento com o nome
   box(44, 3.2, 3.4, pedra, 0, 0, -4); box(45, 0.4, 4, branco, 0, 3.2, -4);
   { const l = letreiro('FACULDADE DE COMÉRCIO "SIDINEY RUOCCO"', 42, 2.2, '#b8892a', null, { fs: 0.62 }); l.position.set(0, 1.7, -2.25); root.add(l); }
+  if (un2) { box(27, 1.9, 0.5, M(0x1b2a4e), 0, 3.7, -4); const l = letreiro('UNIDADE 2 · ILHA DO VULCÃO', 26, 1.6, '#ffd24a', null, { fs: 0.72 }); l.position.set(0, 4.66, -3.72); root.add(l); }
   for (const x of [-26, 26]) { cyl(1.4, 1.8, 2, pedra, x, 0, -4, 16); add(new T.SphereGeometry(1.2, 18, 12), ouro, x, 3.2, -4); }
   for (let i = 0; i < 12; i++) { const x = -95 + i * 17.3; poste(x, -2); if (Math.abs(x) > 40) poste(x, -64); }
   col(0, -4, 22.5, 1.9);
@@ -12444,7 +12514,7 @@ function montarIlha(I) {
   function livre(x, z, m = 0) {
     if (!LYc) return true;
     const q = ilhaRioS(I, x, z); if (Math.abs(q.s) < 46 + m) return false;
-    const [u0, u1, v0, v1] = LYc.rect; if (q.u > u0 - 34 - m && q.u < u1 + 34 + m && q.v > v0 - 34 - m && q.v < v1 + 34 + m) return false;
+    const [u0, u1, v0, v1] = LYc.rect; if (q.u > u0 - 34 - m && q.u < u1 + 34 + m && q.v > v0 - 34 - m && q.v < v1 + 34 + m) return false; if (ilhaRect2D(LYc.L, q.u, q.v) < 24 + m) return false;
     if (LYc.roadQ(x, z).d < 12 + m) return false;
     if (ilhaVilaD(I, q.u, q.v).d < 18 + m) return false;
     for (const r of RESV) if ((x - r[0]) ** 2 + (z - r[1]) ** 2 < (r[2] + m) ** 2) return false;
@@ -12833,7 +12903,7 @@ tesouro: {
 /* ================= ILHA DO VULCÃO: parkour ================= */
 vulcao: {
   visual: { shirt: 0xff7a1a, pants: 0x2b2b2b, hair: 0x111111 },
-  ambiente: { fog: 0xc2b6ab, fogNear: 160, fogFar: 700, ceu: 0xf0dccb, chao: 0x6a5a50, hemi: 1.25, turb: 8, ray: 1.0, sol: 0xffe6c8, solI: 1.8, mar: 0x1d6f95, fundo: 0x5a544e },
+  ambiente: { fog: 0xc3dbe9, fundo: 0xc9b98a },
   camDist: 6.5,
   st: { cp: 0, t: 0, rodando: false, quedas: 0, fim: false },
   prep() {
@@ -12863,35 +12933,19 @@ vulcao: {
     top.i = P.length - 1; P.forEach((p, k) => { p.i = k; p.y0 = p.y; p.x0 = p.x; p.z0 = p.z; });
   },
   cor(x, z, y, c, sl, din) {
-    const C = this.C, rc = Math.hypot(x - C.x, z - C.z);
-    if (din > 26 || y > 1.6) c.lerp(new THREE.Color(0x5a524a), 0.35 + 0.3 * (ilhaNoise(x / 30, z / 30, 9) * 0.5 + 0.5));
-    if (rc < C.r) { const k = ilhaSm(C.r, C.r - 25, rc); c.lerp(new THREE.Color(0x3a2e2a), k); const cr = Math.abs(ilhaNoise(x / 9, z / 9, 21)); if (cr < 0.06) c.lerp(new THREE.Color(0xff5a14), k * (1 - cr / 0.06) * 0.9); }
+    if (din < 27 || y < 0.4) return; const C = this.C, rc = Math.hypot(x - C.x, z - C.z), t = this._t || (this._t = new THREE.Color());
+    if (rc < C.r) { const k = ilhaSm(C.r, C.r - 20, rc); c.lerp(t.setHex(0x4f8f3c), k); if (rc < 52) c.lerp(t.setHex(0x8a7a66), ilhaSm(52, 38, rc) * (0.5 + 0.4 * ilhaNoise(x / 7, z / 7, 9))); }   // borda de pedra da cratera
+    const [cor, d] = florCampo(I, x, z); if (d > 0 && florLivre(I, x, z)) c.lerp(t.setHex(cor === 0x8a63e8 ? 0xc08ad8 : cor), d * (rc < C.r ? 0.42 : 0.2));
   },
-  corMapa(x, z, h, c) { const C = this.C, rc = Math.hypot(x - C.x, z - C.z); if (rc < C.r) c.lerp(new THREE.Color(0x5a1a0a), 0.7); else if (h > 0) c.lerp(new THREE.Color(0x2a2624), 0.5); },
+  corMapa(x, z, h, c) { const C = this.C, rc = Math.hypot(x - C.x, z - C.z), t = new THREE.Color(); if (rc < 22) return c.setHex(0x35b8cc); if (h > 0.4 && florLivre(I, x, z)) { const [cor, d] = florCampo(I, x, z); c.lerp(t.setHex(cor), d * (rc < C.r ? 0.5 : 0.28)); } },
   build() {
-    const C = this.C, ty = ilhaH(I, C.x, C.z);
-    // lago de lava na cratera e luz
-    const lava = new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({ color: 0xff6a10 })); lava.rotation.x = -PI / 2; lava.position.set(C.x, ty + 1.2, C.z); scene.add(lava);
-    this.lavaLuz = { intensity: 0 };
-    // rios de lava descendo a encosta
-    const lm = new THREE.MeshBasicMaterial({ color: 0xff5a12, polygonOffset: true, polygonOffsetFactor: -4 });
-    for (let k = 0; k < 7; k++) { const a = k / 7 * 2 * PI + 0.5, pts = []; for (let r = 34; r < C.r - 4; r += 3) { const aa = a + 0.12 * Math.sin(r / 13 + k); const x = C.x + Math.cos(aa) * r, z = C.z + Math.sin(aa) * r; pts.push([x, z]); } ribbon(pts, 1.6 + (k % 3) * 0.6, 0.18, lm); }
-    // fumaça
-    this.fum = []; const fm = new THREE.SpriteMaterial({ map: canvasTex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }), color: 0x8a817a, transparent: true, opacity: 0.35, depthWrite: false });
-    for (let k = 0; k < 14; k++) { const s = new THREE.Sprite(fm.clone()); s.userData.t = k / 14; scene.add(s); this.fum.push(s); }
-    const s2 = ilhaPlaca(THREE, ['ILHA DO VULCÃO'], '#8a2a10'); const bpt = [PT.ux * (PT.ri - 70), PT.uz * (PT.ri - 70)]; s2.position.set(bpt[0] - PT.uz * 12, H(bpt[0], bpt[1]) + 4, bpt[1] + PT.ux * 9); scene.add(s2);
-    // rochas e árvores secas
-    const rk = scatter(500, (x, z) => ilhaDin(I, x, z) > 20 && Math.hypot(x - C.x, z - C.z) > C.r + 22 && !nearBridge(x, z, 30), 9);
-    instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x3a3532, flatShading: true }), rk, (p, o) => { const s = 0.6 + ((p.x * 7.3) % 1 + 1) % 1 * 1.6; o.position.set(p.x, H(p.x, p.z) + s * 0.3, p.z); o.scale.set(s, s * 0.7, s); o.rotation.set(p.x, p.z, 0); p.s = s; });
+    const C = this.C; this.plataformas = [];
+    const rk = scatter(130, (x, z) => ilhaDin(I, x, z) > 20 && Math.hypot(x - C.x, z - C.z) > C.r + 22 && !nearBridge(x, z, 30), 9);
+    instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x9a9184, flatShading: true }), rk, (p, o) => { const s = 0.5 + ((p.x * 7.3) % 1 + 1) % 1 * 1.1; o.position.set(p.x, H(p.x, p.z) + s * 0.2, p.z); o.scale.set(s, s * 0.7, s); o.rotation.set(p.x, p.z, 0); p.s = s; });
     for (const p of rk) addObst({ x: p.x, z: p.z, r: p.s * 0.8 });
-    this.plataformas = [];
-    treeField(scatter(220, (x, z) => ilhaDin(I, x, z) > 40 && Math.hypot(x - C.x, z - C.z) > C.r + 30 && !nearBridge(x, z, 30), 14).map((p) => ({ ...p, s: 0.7, h: 3 + rand() * 2, c: 0.01 })), { copa: 0x222222, tronco: 0x2a2420 });
+    const F = this.flores = floresCria(I, H); scene.add(F.im);
   },
-  paisagem(dt) {
-    const tm = performance.now() / 1000, C = this.C, ty = ilhaH(I, C.x, C.z);
-    this.lavaLuz.intensity = 800 + Math.sin(tm * 3) * 150;
-    for (const s of this.fum) { s.userData.t = (s.userData.t + dt * 0.05) % 1; const t = s.userData.t; s.position.set(C.x + Math.sin(t * 9 + s.id) * 6, ty + 4 + t * 70, C.z + Math.cos(t * 7 + s.id) * 6); s.scale.setScalar(8 + t * 30); s.material.opacity = 0.4 * (1 - t); }
-  },
+  paisagem() { const q = driving ? driving.pos : player.pos; this.flores.anda(q.x, q.z, performance.now() / 1000 % 1000); },
   cpSet(i, quiet) { const S = this.st; S.cp = i; for (const p of this.plataformas) if (p.flag) p.flag.userData.f.material.color.setHex(p.i <= i ? 0x2ecc71 : 0x888888); if (!quiet) { toast('🚩 Checkpoint!'); SOM.ok(); } },
   objetivo() { return 'Suba pelas pedras flutuantes até a <b style="display:inline;font-size:inherit">cratera</b>. Não pise na encosta de lava: você volta ao último checkpoint 🚩. Pedras azuis se mexem, as rachadas caem e os gêiseres jogam você para cima.'; },
   aterrissou(p) {
@@ -12939,7 +12993,7 @@ const GAME = JOGOS[ILHA_ID];
   {
     const TS = 1840, TN = 300, g = new THREE.PlaneGeometry(TS, TS, TN, TN); g.rotateX(-PI / 2);
     const p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), uv = g.attributes.uv, hs = new Float32Array(n);
-    const cG = new THREE.Color(I.grama), cT = new THREE.Color(I.terra), cA = new THREE.Color(I.areia), cW = new THREE.Color(I.id === 'vulcao' ? 0x5a544e : 0xc9b98a), tmp = new THREE.Color();
+    const cG = new THREE.Color(I.grama), cT = new THREE.Color(I.terra), cA = new THREE.Color(I.areia), cW = new THREE.Color(0xc9b98a), tmp = new THREE.Color();
     ILHA_MESH = true; for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i), y = H(x, z); hs[i] = y; p.setY(i, y); uv.setXY(i, x / 9, z / 9); } ILHA_MESH = false;
     const st = TN + 1;
     for (let i = 0; i < n; i++) {
@@ -13002,7 +13056,7 @@ const GAME = JOGOS[ILHA_ID];
   const ondaT = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#f1ede4'; x.fillRect(0, 0, w, h); x.fillStyle = '#26262a'; for (let k = 0; k < 2; k++) { x.beginPath(); for (let i = 0; i <= w; i += 4) { const y = h * (0.25 + k * 0.5) + Math.sin(i / w * Math.PI * 2) * h * 0.13; if (i) x.lineTo(i, y); else x.moveTo(i, y); } for (let i = w; i >= 0; i -= 4) x.lineTo(i, h * (0.25 + k * 0.5) + Math.sin(i / w * Math.PI * 2) * h * 0.13 + h * 0.12); x.fill(); } }, true);   // calçadão em ondas
   const ondaM = stdM({ map: ondaT, roughness: 0.7 });
   const aguaT = canvasTex(128, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#2f7f8c'); g.addColorStop(0.5, '#3fa3b0'); g.addColorStop(1, '#2f7f8c'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 2; for (let i = 0; i < 46; i++) { const px = Math.random() * w, py = Math.random() * h, L = 10 + Math.random() * 26; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 3, py + L / 2, px, py + L); x.stroke(); } }, true);
-  const aguaM = new THREE.MeshStandardMaterial({ map: aguaT, color: I.id === 'tesouro' ? 0x7fe0e0 : I.id === 'vulcao' ? 0x8fb4b8 : 0xa8d8dc, roughness: 0.1, metalness: 0.25, transparent: true, opacity: 0.88, emissive: 0x0a3a48, emissiveIntensity: 0.3, depthWrite: false }); envMats.push(aguaM);
+  const aguaM = new THREE.MeshStandardMaterial({ map: aguaT, color: I.id === 'tesouro' ? 0x7fe0e0 : 0xa8d8dc, roughness: 0.1, metalness: 0.25, transparent: true, opacity: 0.88, emissive: 0x0a3a48, emissiveIntensity: 0.3, depthWrite: false }); envMats.push(aguaM);
   ILHA_ANIM.push({ r: scene, f: (t) => { aguaT.offset.y = -t * 0.09; } });
   // ---- 1. o rio (de costa a costa) ----
   const vsR = []; { let v0 = null, v1 = null; for (let v = -1000; v <= 1000; v += 5) { const [x, z] = rioXZ(v, 0); if (ilhaDin(I, x, z) > -40) { if (v0 === null) v0 = v; v1 = v; } } for (let v = v0; v <= v1; v += 5) vsR.push(v); }
@@ -13089,6 +13143,18 @@ const GAME = JOGOS[ILHA_ID];
     CEN.marco = construirVila();
     CEN.lugares.push({ name: 'Rua dos Casarões I', p: uvXZ(-230, -46), ic: '🏛️' }, { name: 'Rua dos Casarões II', p: uvXZ(-230, 46), ic: '🏛️' }, { name: 'Praça do Coreto (Vila dos Casarões)', p: uvXZ(-230, 0), ic: '🎶' });
     CEN.ruas = ruas;
+  }
+  if (I.id === 'vulcao') {   // Faculdade de Comércio Sidiney Ruocco · Unidade 2, atrás da Vila dos Casarões
+    const g = marcoG(LAY.uFac, RYu), K = construirFaculdade(g, true); colsDe(g, K.cols);
+    for (const d of K.doors) { d.name = d.kind === 'faculdade' ? 'Faculdade de Comércio Sidiney Ruocco · Unidade 2' : d.name.replace('Faculdade Sidiney Ruocco', 'Faculdade Unidade 2'); d.via = [[46, 216], [46, 12], ...d.via.slice(1)]; }
+    portasDe(g, K.doors, '🎓'); CEN.campus = g; const c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y);
+    for (const [x0, x1, z0, z1, fy] of K.pisos || []) CEN.piso.push((lx, lz, feet) => { const dx = lx - g.position.x, dz = lz - g.position.z, ax = dx * c - dz * sn, az = dx * sn + dz * c; if (ax < x0 || ax > x1 || az < z0 || az > z1) return null; return LY.hL + fy(ax, az); });
+    for (const e of ENTR) if (e.kind === 'faculdade') e.y = LY.hL + OFY + 3.2;
+    estrada([-56, -46, -20, 0, 20, 46, 56].map((v) => [...uvXZ(LAY.uFac + 9, v), LY.hL]), 10, 0.09, asfM);   // rua do campus, ligando as duas ruas da vila
+    const F2 = [['Esta é a Unidade 2 da Faculdade. O campus fica no meio das flores!', 'Da biblioteca dá para ver o vulcão. Ele está extinto, pode ficar tranquilo.'], ['Faço Marketing aqui na Unidade 2.', 'As apostilas são as mesmas da Ilha do Café, e são gratuitas.'], ['Vim da Ilha do Café conhecer a unidade nova.', 'A aula de Biologia hoje é no campo de flores.']];
+    for (let i = 0; i < 8; i++) CEN.estaticos.push({ p: l2i(g, -72 + (i % 4) * 48, -10 - (i > 3 ? 46 : 0)), ry: RYu + (i % 2 ? PI * 0.7 : -PI * 0.3), perfil: 'aluno', falas: F2[i % 3], job: 'Estudante da Unidade 2' });
+    CEN.estaticos.push({ p: l2i(g, -27, -8), ry: RYu, perfil: 'recep', falas: ['Bem-vindo à Unidade 2 da Faculdade de Comércio "Sidiney Ruocco"! As apostilas do ensino médio são gratuitas aqui também.', 'As salas de Arte e de Física ficam na fachada à esquerda da escadaria; Biologia e Educação Física, à direita.', 'Suba a escadaria e aperte E na porta para entrar.'], job: 'Recepcionista do campus' });
+    CEN.andantes.push({ pts: [l2i(g, -60, -6), l2i(g, 60, -6), l2i(g, 60, -56), l2i(g, -60, -56)], perfil: 'aluno', falas: F2[0], loop: true });
   }
   function construirVila() {   // praça central entre as duas ruas, coreto e rua transversal de pedra
     const g = new THREE.Group(), [x, z] = uvXZ(-230, 0); g.position.set(x, LY.hL, z); g.rotation.y = RYx; scene.add(g);
@@ -13209,6 +13275,22 @@ const GAME = JOGOS[ILHA_ID];
     it.castShadow = ic.castShadow = true; scene.add(it); scene.add(ic);
   };
   const roda = (cx, cz, r0, r1, n) => { const out = []; for (let i = 0; i < n * 8 && out.length < n; i++) { const a = rand() * PI * 2, r = r0 + Math.sqrt(rand()) * (r1 - r0), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (out.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue; out.push({ x, z }); } return out; };
+  if (I.id === 'vulcao') {
+    const C = ilhaCone(I), ty = H(C.x, C.z);
+    { const l = new THREE.Mesh(new THREE.CircleGeometry(23, 40), lagoM(0x2fc4d6)); l.rotation.x = -PI / 2; l.position.set(C.x, ty + 2.6, C.z); l.renderOrder = 2; scene.add(l); }
+    const pmc = [0x8f8678, 0xa39a8b, 0x7a7266].map(pedraM); for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2 + rand() * 0.15; if (Math.abs(a - Math.atan2(UVd.uz, UVd.ux)) < 0.28) continue; const rr = 23 + rand() * 4, x = C.x + Math.cos(a) * rr, z = C.z + Math.sin(a) * rr; rocha(x, H(x, z) + 0.1, z, 0.8 + rand() * 1.5, pmc[i % 3]); }
+    const tr = []; for (let u = 334; u <= 497; u += 2.5) { const [x, z] = uvXZ(u, florTrilhaV(u)); tr.push([x, z, H(x, z)]); } estrada(tr, 3.4, 0.16, stdM({ color: 0xd9c08f, roughness: 1 }));   // trilha de terra da estrada até a cratera
+    const arv = [], CA = [0xf2c61f, 0xe07aa8, 0xb36bd8, 0xffffff, 0xf28bb8, 0xff9a3d];
+    for (let i = 0; i < 9000 && arv.length < 230; i++) { const a = rand() * PI * 2, rr = Math.sqrt(rand()) * 680, x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (ilhaDin(I, x, z) < 44 || !livre(x, z, 2) || !florLivre(I, x, z) || Math.hypot(x - C.x, z - C.z) < C.r - 40 || nearBridge(x, z, 26) || arv.some((p) => Math.hypot(p.x - x, p.z - z) < 13)) continue; arv.push({ x, z }); }
+    { const vis = []; for (let v = -262; v <= 262; v += 17) { if (Math.abs(v) < 14) continue; const [x, z] = rioXZ(v, -47); if (florLivre(I, x, z) && !arv.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) arv.push({ x, z }); } }
+    const setor = Array.from({ length: 8 }, () => []); for (const p of arv) { setor[Math.min(7, Math.floor((Math.atan2(p.z, p.x) / PI + 1) * 4))].push(p); addObst({ x: p.x, z: p.z, r: 0.5 }); }
+    setor.forEach((L, k) => { if (L.length) arvoreFlor(L, CA.slice(k % 3).concat(CA.slice(0, k % 3)), 5.5); });
+    { const [x, z] = uvXZ(490, florTrilhaV(490) + 5); placa(x, z, ['VULCÃO EXTINTO', 'trilha até o lago da cratera'], '#7a3a6a'); }
+    { const [x, z] = uvXZ(338, florTrilhaV(338) + 5); placa(x, z, ['LAGO DA CRATERA', 'o vulcão dorme para sempre'], '#1f6a7a'); }
+    { const [x, z] = uvXZ(PT.ri - 70, 10); placa(x, z, ['ILHA DO VULCÃO', 'a ilha das flores'], '#b03a78'); }
+    CEN.lugares.push({ name: 'Lago da Cratera (vulcão extinto)', p: uvXZ(336, florTrilhaV(336)), ic: '🌋' }, { name: 'Trilha das Flores (subida do vulcão)', p: uvXZ(494, florTrilhaV(494)), ic: '🌸' });
+    CEN.belas.push([...uvXZ(334, florTrilhaV(334) - 4), 'cratera']);
+  }
   for (const [x, z, r, tipo] of ilhaReservas(I)) {
     if (tipo === 'cachoeira') {
       const lg = LY.lagos[0], m = lago(lg, 0x9fe0e8); const ux = -UVd.ux, uz = -UVd.uz, cx = lg.x + ux * (lg.r + 6), cz = lg.z + uz * (lg.r + 6), top = lg.wl + 17;
@@ -13323,14 +13405,14 @@ const GAME = JOGOS[ILHA_ID];
       CEN.andantes.push({ pts: [em(-60, 36), em(60, 36), em(60, -44), em(-60, -44)], perfil: 'turista', falas: FR[1], loop: true });
     }
     if (I.id === 'vulcao') {
-      const FV = [['Esta rua é tombada pelo patrimônio histórico.', 'O meu sobrado tem mais de cem anos!'], ['À noite os lampiões deixam a rua linda.', 'Já viu o coreto? Domingo tem banda.'], ['Cada casarão tem um frontão diferente: arco, triângulo, platibanda...', 'As venezianas são pintadas à mão.'], ['Moro aqui desde criança. Antes o vulcão dava mais medo!', 'As termas ficam logo ali, do outro lado da vila.']];
+      const FV = [['Esta rua é tombada pelo patrimônio histórico.', 'O meu sobrado tem mais de cem anos!'], ['À noite os lampiões deixam a rua linda.', 'Já viu o coreto? Domingo tem banda.'], ['Cada casarão tem um frontão diferente: arco, triângulo, platibanda...', 'As venezianas são pintadas à mão.'], ['Moro aqui desde criança. O vulcão está extinto, e a ilha virou um jardim!', 'As termas ficam logo ali, do outro lado da vila.']];
       const R = CEN.ruas; const naRua = (g, lx, lz) => l2i(g, lx, lz);
       for (let i = 0; i < 10; i++) { const g = R[i % 2], lx = -80 + (i >> 1) * 38, lz = i % 4 < 2 ? -3.4 : 3.4; CEN.estaticos.push({ p: naRua(g, lx, lz), ry: RYx + (lz < 0 ? PI : 0), perfil: 'morador', falas: FV[i % 4], job: 'Morador(a)' }); }
       for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; CEN.estaticos.push({ p: em(Math.cos(a) * 10, Math.sin(a) * 10), ry: RYx + PI / 2 - a, perfil: 'morador', falas: FV[(i + 1) % 4], job: 'Morador(a)' }); }
       for (const g of R) CEN.andantes.push({ pts: [naRua(g, -88, 4.2), naRua(g, 88, 4.2)], perfil: 'morador', falas: FV[1] }, { pts: [naRua(g, 88, -4.2), naRua(g, -88, -4.2)], perfil: 'morador', falas: FV[2] });
       CEN.andantes.push({ pts: [em(-80, 0), em(80, 0)], perfil: 'morador', falas: FV[3] });
     }
-    const FT = { cachoeira: ['Que cachoeira linda! A água é geladinha.', 'Dá para ouvir o barulho da queda lá da estrada.'], ipes: ['Os ipês floridos são o cartão-postal da ilha.', 'O campo de flores muda de cor a cada fileira.'], canion: ['Essas torres de pedra levaram milhões de anos para se formar.', 'Cuidado com os cactos!'], arcos: ['O vento esculpiu esses arcos na rocha.', 'O pôr do sol aqui é inesquecível.'], lagoa: ['Água azul-turquesa, parece piscina!', 'A cascata deságua bem aqui na lagoa.'], arvore: ['Essa gameleira tem mais de 400 anos.', 'Precisa de umas quinze pessoas para abraçar o tronco!'], termas: ['A água sai quentinha da terra, por causa do vulcão.', 'Dizem que faz bem para a pele.'], basalto: ['As colunas são hexagonais: a lava esfriou assim.', 'Dá para subir pelos degraus de pedra.'] };
+    const FT = { cratera: ['O vulcão está extinto há milhares de anos. Hoje a cratera é um lago!', 'Subi a trilha toda no meio das flores. Que vista!'], cachoeira: ['Que cachoeira linda! A água é geladinha.', 'Dá para ouvir o barulho da queda lá da estrada.'], ipes: ['Os ipês floridos são o cartão-postal da ilha.', 'O campo de flores muda de cor a cada fileira.'], canion: ['Essas torres de pedra levaram milhões de anos para se formar.', 'Cuidado com os cactos!'], arcos: ['O vento esculpiu esses arcos na rocha.', 'O pôr do sol aqui é inesquecível.'], lagoa: ['Água azul-turquesa, parece piscina!', 'A cascata deságua bem aqui na lagoa.'], arvore: ['Essa gameleira tem mais de 400 anos.', 'Precisa de umas quinze pessoas para abraçar o tronco!'], termas: ['A água sai quentinha da terra, por causa do vulcão.', 'Dizem que faz bem para a pele.'], basalto: ['As colunas são hexagonais: a lava esfriou assim.', 'Dá para subir pelos degraus de pedra.'] };
     for (const [x, z, t] of CEN.belas) for (let k = 0; k < 2; k++) CEN.estaticos.push({ p: [x + (k ? 1.4 : -1.2), z + (k ? 0.6 : -0.8)], ry: Math.atan2(-UVd.ux, -UVd.uz) + (k ? 0.5 : -0.4), perfil: 'turista', falas: FT[t], job: 'Turista' });
   }
   } catch (e) { report(e); }
@@ -13476,7 +13558,7 @@ addEventListener('keydown', (e) => {
   };
 })();
 // lugares das ilhas para o GPS
-window.ILHA_TOPO = new Set(['Faculdade de Comércio Sidiney Ruocco', 'Sala de Arte · Faculdade Sidiney Ruocco', 'Sala de Física · Faculdade Sidiney Ruocco', 'Sala de Biologia · Faculdade Sidiney Ruocco', 'Sala de Educação Física · Faculdade Sidiney Ruocco', 'Sala de Sociologia · Faculdade Sidiney Ruocco', 'Sala de Matemática · Faculdade Sidiney Ruocco', 'Sala de História · Faculdade Sidiney Ruocco', 'Sala de Filosofia · Faculdade Sidiney Ruocco', 'Aurum Grand Casino', 'Lagoa Dourada Resort', 'Rua dos Casarões I', 'Rua dos Casarões II']);
+window.ILHA_TOPO = new Set(['Faculdade de Comércio Sidiney Ruocco', 'Faculdade de Comércio Sidiney Ruocco · Unidade 2', 'Sala de Arte · Faculdade Sidiney Ruocco', 'Sala de Física · Faculdade Sidiney Ruocco', 'Sala de Biologia · Faculdade Sidiney Ruocco', 'Sala de Educação Física · Faculdade Sidiney Ruocco', 'Sala de Sociologia · Faculdade Sidiney Ruocco', 'Sala de Matemática · Faculdade Sidiney Ruocco', 'Sala de História · Faculdade Sidiney Ruocco', 'Sala de Filosofia · Faculdade Sidiney Ruocco', 'Aurum Grand Casino', 'Lagoa Dourada Resort', 'Rua dos Casarões I', 'Rua dos Casarões II']);
 // rota dentro da ilha: pela estrada de acesso e pela ponte do rio (o rio tem balaustrada; só se atravessa pela ponte)
 window.ILHA_ROTA = (id, ax, az, bx, bz, daPonte) => {
   const ctx = ILHA_CTX.find((c) => c.I.id === id); if (!ctx) return [[bx, bz]];
@@ -13489,7 +13571,7 @@ window.ILHA_ROTA = (id, ax, az, bx, bz, daPonte) => {
   const ent = ENTR.find((e) => e.via && e.via.length && Math.hypot(e.x - bx, e.z - bz) < 1); if (ent) out.push(...ent.via);
   out.push([bx, bz]); return out;
 };
-const M27_LUGARES = {"cafe":[{"name":"Ilha do Café (chegada da ponte)","x":0,"z":927,"ic":"🏝️"},{"name":"Fazenda Boa Vista (terreiro do café)","x":0,"z":1193,"ic":"☕"},{"name":"Avenida Beira-Rio Canoas (beira-rio iluminada)","x":-260,"z":1616.5,"ic":"🌃"},{"name":"Sala de Arte · Faculdade Sidiney Ruocco","x":46,"z":1857,"ic":"🎓"},{"name":"Sala de Física · Faculdade Sidiney Ruocco","x":58,"z":1857,"ic":"🎓"},{"name":"Sala de Biologia · Faculdade Sidiney Ruocco","x":-46,"z":1857,"ic":"🎓"},{"name":"Sala de Educação Física · Faculdade Sidiney Ruocco","x":-58,"z":1857,"ic":"🎓"},{"name":"Sala de Sociologia · Faculdade Sidiney Ruocco","x":67.2,"z":1911.4,"ic":"🎓"},{"name":"Sala de Matemática · Faculdade Sidiney Ruocco","x":67.2,"z":1931.4,"ic":"🎓"},{"name":"Sala de História · Faculdade Sidiney Ruocco","x":67.2,"z":1951.4,"ic":"🎓"},{"name":"Sala de Filosofia · Faculdade Sidiney Ruocco","x":-67.2,"z":1911.4,"ic":"🎓"},{"name":"Faculdade de Comércio Sidiney Ruocco","x":0,"z":1856.2,"ic":"🎓"},{"name":"Bar do Cafezal · Largo do Café","x":-105.5,"z":1579.2,"ic":"🍺"},{"name":"Casa de Sucos da Fazenda · Largo do Café","x":-94.5,"z":1579.2,"ic":"🥤"},{"name":"Restaurante Beira-Canoas · Largo do Café","x":42.5,"z":1553.8,"ic":"🍽️"},{"name":"Boteco do Tropeiro · Largo do Café","x":53.5,"z":1553.8,"ic":"🍺"},{"name":"Largo do Café (centro histórico)","x":48,"z":1556.5,"ic":"🏘️"},{"name":"Empório dos Sucos · Largo do Café","x":94.5,"z":1561.4,"ic":"🥤"},{"name":"Cantina da Colheita · Largo do Café","x":105.5,"z":1561.4,"ic":"🍽️"},{"name":"Cachoeira do Véu (lago)","x":-215,"z":1736.4,"ic":"💧"},{"name":"Bosque dos Ipês e Campo de Flores","x":210,"z":1753.4,"ic":"🌸"}],"rally":[{"name":"Ilha do Rally (chegada da ponte)","x":1033.4,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Vermelho (beira-rio iluminada)","x":1789.6,"z":260,"ic":"🌃"},{"name":"Aurum Grand Casino","x":1945.5,"z":0,"ic":"🎰"},{"name":"Bar do Piloto · Largo da Largada","x":1752.2,"z":105.5,"ic":"🍺"},{"name":"Sucos Pit Stop · Largo da Largada","x":1752.2,"z":94.5,"ic":"🥤"},{"name":"Restaurante Rio Vermelho · Largo da Largada","x":1726.9,"z":-42.5,"ic":"🍽️"},{"name":"Boteco da Largada · Largo da Largada","x":1726.9,"z":-53.5,"ic":"🍺"},{"name":"Largo da Largada (centro histórico)","x":1729.6,"z":-48,"ic":"🏘️"},{"name":"Casa de Sucos Bandeirada · Largo da Largada","x":1734.4,"z":-94.5,"ic":"🥤"},{"name":"Cantina do Grid · Largo da Largada","x":1734.4,"z":-105.5,"ic":"🍽️"},{"name":"Cânion das Torres (rochas vermelhas)","x":1512.4,"z":205,"ic":"🏜️"},{"name":"Arcos de Pedra","x":1510.4,"z":-215,"ic":"🪨"}],"tesouro":[{"name":"Ilha da Lagoa (chegada da ponte)","x":-915.6,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Esmeralda (beira-rio iluminada)","x":-1719.1,"z":-260,"ic":"🌃"},{"name":"Lagoa Dourada Resort","x":-1804,"z":0,"ic":"🏨"},{"name":"Bar da Lagoa · Largo da Lagoa","x":-1664,"z":94.5,"ic":"🍺"},{"name":"Sucos Esmeralda · Largo da Lagoa","x":-1664,"z":105.5,"ic":"🥤"},{"name":"Restaurante do Pescador · Largo da Lagoa","x":-1665.6,"z":146.5,"ic":"🍽️"},{"name":"Boteco do Cais · Largo da Lagoa","x":-1665.6,"z":157.5,"ic":"🍺"},{"name":"Largo da Lagoa (centro histórico)","x":-1668.3,"z":152,"ic":"🏘️"},{"name":"Casa de Sucos Maré · Largo da Lagoa","x":-1665.6,"z":198.5,"ic":"🥤"},{"name":"Peixaria Dourada · Largo da Lagoa","x":-1665.6,"z":209.5,"ic":"🍽️"},{"name":"Lagoa Azul (cascata)","x":-1458,"z":230,"ic":"🏝️"},{"name":"Gameleira Gigante","x":-1604,"z":-170,"ic":"🌳"},{"name":"Bar da Piscina","x":-1878,"z":16,"ic":"🃏"}],"vulcao":[{"name":"Ilha do Vulcão (chegada da ponte)","x":0,"z":-1022,"ic":"🏝️"},{"name":"Avenida Beira-Rio das Termas (beira-rio iluminada)","x":260,"z":-1767.7,"ic":"🌃"},{"name":"Rua dos Casarões I","x":46,"z":-1934.6,"ic":"🏛️"},{"name":"Rua dos Casarões II","x":-46,"z":-1934.6,"ic":"🏛️"},{"name":"Praça do Coreto (Vila dos Casarões)","x":0,"z":-1934.6,"ic":"🎶"},{"name":"Bar das Termas · Largo das Termas","x":105.5,"z":-1730.3,"ic":"🍺"},{"name":"Sucos da Cratera · Largo das Termas","x":94.5,"z":-1730.3,"ic":"🥤"},{"name":"Restaurante Basalto · Largo das Termas","x":53.5,"z":-1707.8,"ic":"🍽️"},{"name":"Boteco do Lampião · Largo das Termas","x":42.5,"z":-1707.8,"ic":"🍺"},{"name":"Largo das Termas (centro histórico)","x":48,"z":-1710.5,"ic":"🏘️"},{"name":"Casa de Sucos Brasa · Largo das Termas","x":-42.5,"z":-1705,"ic":"🥤"},{"name":"Cantina do Vulcão · Largo das Termas","x":-53.5,"z":-1705,"ic":"🍽️"},{"name":"Termas do Vulcão (águas quentes)","x":165,"z":-1908.6,"ic":"♨️"},{"name":"Colunas de Basalto","x":-175,"z":-1920.6,"ic":"⬡"}]};
+const M27_LUGARES = {"cafe":[{"name":"Ilha do Café (chegada da ponte)","x":0,"z":927,"ic":"🏝️"},{"name":"Fazenda Boa Vista (terreiro do café)","x":0,"z":1193,"ic":"☕"},{"name":"Avenida Beira-Rio Canoas (beira-rio iluminada)","x":-260,"z":1616.5,"ic":"🌃"},{"name":"Sala de Arte · Faculdade Sidiney Ruocco","x":46,"z":1857,"ic":"🎓"},{"name":"Sala de Física · Faculdade Sidiney Ruocco","x":58,"z":1857,"ic":"🎓"},{"name":"Sala de Biologia · Faculdade Sidiney Ruocco","x":-46,"z":1857,"ic":"🎓"},{"name":"Sala de Educação Física · Faculdade Sidiney Ruocco","x":-58,"z":1857,"ic":"🎓"},{"name":"Sala de Sociologia · Faculdade Sidiney Ruocco","x":67.2,"z":1911.4,"ic":"🎓"},{"name":"Sala de Matemática · Faculdade Sidiney Ruocco","x":67.2,"z":1931.4,"ic":"🎓"},{"name":"Sala de História · Faculdade Sidiney Ruocco","x":67.2,"z":1951.4,"ic":"🎓"},{"name":"Sala de Filosofia · Faculdade Sidiney Ruocco","x":-67.2,"z":1911.4,"ic":"🎓"},{"name":"Faculdade de Comércio Sidiney Ruocco","x":0,"z":1856.2,"ic":"🎓"},{"name":"Bar do Cafezal · Largo do Café","x":-105.5,"z":1579.2,"ic":"🍺"},{"name":"Casa de Sucos da Fazenda · Largo do Café","x":-94.5,"z":1579.2,"ic":"🥤"},{"name":"Restaurante Beira-Canoas · Largo do Café","x":42.5,"z":1553.8,"ic":"🍽️"},{"name":"Boteco do Tropeiro · Largo do Café","x":53.5,"z":1553.8,"ic":"🍺"},{"name":"Largo do Café (centro histórico)","x":48,"z":1556.5,"ic":"🏘️"},{"name":"Empório dos Sucos · Largo do Café","x":94.5,"z":1561.4,"ic":"🥤"},{"name":"Cantina da Colheita · Largo do Café","x":105.5,"z":1561.4,"ic":"🍽️"},{"name":"Cachoeira do Véu (lago)","x":-215,"z":1736.4,"ic":"💧"},{"name":"Bosque dos Ipês e Campo de Flores","x":210,"z":1753.4,"ic":"🌸"}],"rally":[{"name":"Ilha do Rally (chegada da ponte)","x":1033.4,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Vermelho (beira-rio iluminada)","x":1789.6,"z":260,"ic":"🌃"},{"name":"Aurum Grand Casino","x":1945.5,"z":0,"ic":"🎰"},{"name":"Bar do Piloto · Largo da Largada","x":1752.2,"z":105.5,"ic":"🍺"},{"name":"Sucos Pit Stop · Largo da Largada","x":1752.2,"z":94.5,"ic":"🥤"},{"name":"Restaurante Rio Vermelho · Largo da Largada","x":1726.9,"z":-42.5,"ic":"🍽️"},{"name":"Boteco da Largada · Largo da Largada","x":1726.9,"z":-53.5,"ic":"🍺"},{"name":"Largo da Largada (centro histórico)","x":1729.6,"z":-48,"ic":"🏘️"},{"name":"Casa de Sucos Bandeirada · Largo da Largada","x":1734.4,"z":-94.5,"ic":"🥤"},{"name":"Cantina do Grid · Largo da Largada","x":1734.4,"z":-105.5,"ic":"🍽️"},{"name":"Cânion das Torres (rochas vermelhas)","x":1512.4,"z":205,"ic":"🏜️"},{"name":"Arcos de Pedra","x":1510.4,"z":-215,"ic":"🪨"}],"tesouro":[{"name":"Ilha da Lagoa (chegada da ponte)","x":-915.6,"z":0,"ic":"🏝️"},{"name":"Avenida Beira-Rio Esmeralda (beira-rio iluminada)","x":-1719.1,"z":-260,"ic":"🌃"},{"name":"Lagoa Dourada Resort","x":-1804,"z":0,"ic":"🏨"},{"name":"Bar da Lagoa · Largo da Lagoa","x":-1664,"z":94.5,"ic":"🍺"},{"name":"Sucos Esmeralda · Largo da Lagoa","x":-1664,"z":105.5,"ic":"🥤"},{"name":"Restaurante do Pescador · Largo da Lagoa","x":-1665.6,"z":146.5,"ic":"🍽️"},{"name":"Boteco do Cais · Largo da Lagoa","x":-1665.6,"z":157.5,"ic":"🍺"},{"name":"Largo da Lagoa (centro histórico)","x":-1668.3,"z":152,"ic":"🏘️"},{"name":"Casa de Sucos Maré · Largo da Lagoa","x":-1665.6,"z":198.5,"ic":"🥤"},{"name":"Peixaria Dourada · Largo da Lagoa","x":-1665.6,"z":209.5,"ic":"🍽️"},{"name":"Lagoa Azul (cascata)","x":-1458,"z":230,"ic":"🏝️"},{"name":"Gameleira Gigante","x":-1604,"z":-170,"ic":"🌳"},{"name":"Bar da Piscina","x":-1878,"z":16,"ic":"🃏"}],"vulcao":[{"name":"Ilha do Vulcão (chegada da ponte)","x":0,"z":-1022,"ic":"🏝️"},{"name":"Avenida Beira-Rio das Termas (beira-rio iluminada)","x":260,"z":-1767.7,"ic":"🌃"},{"name":"Rua dos Casarões I","x":46,"z":-1934.6,"ic":"🏛️"},{"name":"Rua dos Casarões II","x":-46,"z":-1934.6,"ic":"🏛️"},{"name":"Praça do Coreto (Vila dos Casarões)","x":0,"z":-1934.6,"ic":"🎶"},{"name":"Bar das Termas · Largo das Termas","x":105.5,"z":-1730.3,"ic":"🍺"},{"name":"Sucos da Cratera · Largo das Termas","x":94.5,"z":-1730.3,"ic":"🥤"},{"name":"Restaurante Basalto · Largo das Termas","x":53.5,"z":-1707.8,"ic":"🍽️"},{"name":"Boteco do Lampião · Largo das Termas","x":42.5,"z":-1707.8,"ic":"🍺"},{"name":"Largo das Termas (centro histórico)","x":48,"z":-1710.5,"ic":"🏘️"},{"name":"Casa de Sucos Brasa · Largo das Termas","x":-42.5,"z":-1705,"ic":"🥤"},{"name":"Cantina do Vulcão · Largo das Termas","x":-53.5,"z":-1705,"ic":"🍽️"},{"name":"Termas do Vulcão (águas quentes)","x":165,"z":-1908.6,"ic":"♨️"},{"name":"Colunas de Basalto","x":-175,"z":-1920.6,"ic":"⬡"},{"name":"Lago da Cratera (vulcão extinto)","x":0,"z":-1368.6,"ic":"🌋"},{"name":"Trilha das Flores (subida do vulcão)","x":2.9,"z":-1210.6,"ic":"🌸"},{"name":"Faculdade de Comércio Sidiney Ruocco · Unidade 2","x":0,"z":-2119.4,"ic":"🎓"},{"name":"Sala de Arte · Faculdade Unidade 2","x":-46,"z":-2120.2,"ic":"🎓"},{"name":"Sala de Física · Faculdade Unidade 2","x":-58,"z":-2120.2,"ic":"🎓"},{"name":"Sala de Biologia · Faculdade Unidade 2","x":46,"z":-2120.2,"ic":"🎓"},{"name":"Sala de Educação Física · Faculdade Unidade 2","x":58,"z":-2120.2,"ic":"🎓"},{"name":"Sala de Sociologia · Faculdade Unidade 2","x":-67.2,"z":-2174.6,"ic":"🎓"},{"name":"Sala de Matemática · Faculdade Unidade 2","x":-67.2,"z":-2194.6,"ic":"🎓"},{"name":"Sala de História · Faculdade Unidade 2","x":-67.2,"z":-2214.6,"ic":"🎓"},{"name":"Sala de Filosofia · Faculdade Unidade 2","x":67.2,"z":-2174.6,"ic":"🎓"}]};
 window.ILHA_LUGARES = () => {
   const L = [];
   for (const { I, G } of PONTES) L.push({ name: 'Ponte para a ' + I.nome, x: G.Ax - G.ux * 6, z: G.Az - G.uz * 6, ic: '🌉' });
