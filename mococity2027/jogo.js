@@ -5845,7 +5845,7 @@ function updateHUD() {
   if (mode !== lastHelpMode) {
     helpEl.innerHTML = driving
       ? '<b>W/S</b> acelerar / ré · <b>A/D</b> direção<br><b>Espaço</b> freio de mão · <b>Q</b> buzina · <b>F</b> sair<br><b>K</b> rádio · <b>M</b> som · <b>J</b> GPS · <b>Z</b> mapa · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)<br><b>I</b> casos da Delegacia'
-      : '<b>WASD</b> mover · <b>Shift</b> correr · <b>Espaço</b> pular<br><b>F</b> entrar no carro · <b>E</b> falar / lojas<br><b>M</b> som · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)<br><b>I</b> casos da Delegacia';
+      : '<b>WASD</b> mover · <b>Shift</b> correr · <b>Espaço</b> pular<br><b>F</b> entrar no carro · <b>E</b> falar / lojas<br><b>J</b> GPS · <b>Z</b> mapa · <b>M</b> som · <b>Mouse</b> câmera<br><b>T</b> manhã/tarde · <b>R</b> chuva · <b>G</b> qualidade (Leve/Média/Alta)<br><b>I</b> casos da Delegacia';
     lastHelpMode = mode;
   }
 
@@ -9086,6 +9086,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     for (let i = 1; i < pts.length; i++) { const [x1, z1] = pts[i - 1], [x2, z2] = pts[i], L = Math.hypot(x2 - x1, z2 - z1); if (L < 1e-6) continue; let t = 6 - carry; while (t <= L) { p.push([x1 + (x2 - x1) * t / L, z1 + (z2 - z1) * t / L]); tot += 6; cum.push(tot); t += 6; } carry = L - (t - 6); }
     const e = pts[pts.length - 1]; p.push(e); cum.push(tot + carry); return { p, cum };
   }
+  window.M27_GPS_LISTA = () => places();
   function gRouteCity(sx, sz, d) {   // Dijkstra no grafo de ruas
     if (!gBuilt) gBuild();
     const near = (x, z) => { let b = -1, bd = 1e12; for (let i = 0; i < GN.length; i++) { const dd = (GN[i].x - x) ** 2 + (GN[i].z - z) ** 2; if (dd < bd) { bd = dd; b = i; } } return b; };
@@ -9115,7 +9116,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     const s = gSample(pts); return { p: s.p, cum: s.cum, d, idx: 0, nt: performance.now() + 3000 };
   }
   function places() {
-    const L = [], seen = new Set(), add = (name, x, z, ic = '📍') => { if (!name || seen.has(name)) return; seen.add(name); if (/^(Bar|Boteco) d/.test(name)) ic = '🃏'; L.push({ name, x, z, ic }); };
+    const L = [], seen = new Set(), kn = new Map(ENTR.map((e) => [e.name, e.kind])), add = (name, x, z, ic = '📍') => { if (!name) return; name = name.replace(/ · Largo d.*$/, '').replace(' (beira-rio iluminada)', ''); if (seen.has(name)) return; seen.add(name); if (/^(Sala de|Faculdade de)/.test(name)) ic = '🎓'; else if (ic === '📍') ic = G_ICN[name] || G_ICK[kn.get(name)] || ic; else ic = G_ICN[name] || ic; if (/^(Bar|Boteco) d/.test(name)) ic = '🃏'; L.push({ name, x, z, ic, ilha: (window.ILHA_EM && window.ILHA_EM(x, z)) || '' }); };
     for (const e of ENTR) if ((e.kind !== 'casa' && e.kind !== 'aluga') || e.name === 'Casa do Protagonista') add(e.name, e.x, e.z, e.name === 'Casa do Protagonista' ? '🏠' : '📍');
     for (const p of GPS_PLACES) add(p.name, p.x, p.z);
     add('Praça do Coreto', -30, 37, '🌳'); add('Largo do Rosário', 30, 30, '⛪'); add('Posto Mococity', 262, 26, '⛽'); add('Posto Café', -262, 26, '⛽');
@@ -9159,12 +9160,30 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     bn.style.display = 'block'; beacon.position.set(R.d.x, 70, R.d.z); beacon.visible = true;
   }, 300);
 
+  // ===== GPS MOCOCITY 2027: abas, busca e ícones =====
+  const G_ICK = { bar: '🃏', quitanda: '🥬', banco: '🏦', pensionato: '🛏️', prefeitura: '🏛️', etec: '🏫', medico: '🩺', escola: '🏫', delegacia: '🚓', mercadinho: '🛒', radio: '📻', lanchonete: '🍔', correios: '📮', farmacia: '💊', tribunal: '⚖️', camara: '🏛️', clinica: '🏥', vet: '🐾', psico: '🧠', produtora: '🎬', adv1: '⚖️', adv2: '⚖️', oficina: '🔧', restaurante: '🍽️', igreja: '⛪', suco: '🥤', sucos: '🥤', cassino: '🎰' };
+  const G_ICN = { 'Biblioteca Municipal': '📚', 'Teatro Municipal': '🎭', 'Igreja Matriz São Sebastião': '⛪', 'Casa de Cultura Rogério Cardoso': '🎨', 'Lagoa Azul (cascata)': '💧' };
+  const G_ILHAS = { cafe: ['☕', 'Ilha do Café'], rally: ['🏁', 'Ilha do Rally'], tesouro: ['🌊', 'Ilha da Lagoa'], vulcao: ['🌸', 'Ilha do Vulcão'] };
+  const G_COMER = /^(Lanchonete|Restaurante|Cantina|Peixaria|Sucos |Casa de Sucos|Empório|Barraca de Suco|Quitanda|Mercadinho|Bar |Boteco )/, G_PASSEIO = /^(Praça|Largo|Mirante|Lagoa |Autódromo|Fazenda|Avenida|Bosque|Cachoeira|Cânion|Arcos|Gameleira|Termas|Colunas|Lago |Trilha|Rua dos|Aurum|Teatro|Casa de Cultura|Igreja|Centro Comunitário|Biblioteca)/;
+  const G_ABAS = [['📍 Perto de mim', () => true], ['🏙️ Cidade', (p) => !p.ilha && p.ic !== '🌉'], ...Object.keys(G_ILHAS).map((k) => [G_ILHAS[k].join(' '), (p) => p.ilha === k || p.name === 'Ponte para a ' + G_ILHAS[k][1]]),
+    ['🎓 Faculdades', (p) => p.ic === '🎓'], ['🃏 Bares com jogos', (p) => /^(Bar|Boteco) d/.test(p.name)], ['🍽️ Comer e beber', (p) => G_COMER.test(p.name)], ['🌄 Passeios', (p) => G_PASSEIO.test(p.name)]];
+  const gSem = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); let gAba = 0, gBusca = '', gTodos = [], gTopo = null;
+  function gFiltra() {
+    const q = gSem(gBusca).split(/\s+/).filter(Boolean), f = G_ABAS[gAba][1];
+    items = gTodos.filter((p) => (q.length ? q.every((w) => gSem(p.name + ' ' + (p.ilha ? G_ILHAS[p.ilha][1] : 'cidade')).includes(w)) : f(p)));
+    if (gAba === 6 && !q.length) items.sort((a, b) => (a.name.startsWith('Faculdade') ? 0 : 1) - (b.name.startsWith('Faculdade') ? 0 : 1) || a.dist - b.dist);
+    if (gps.cur && !q.length) items.unshift({ name: 'Cancelar rota', ic: '✖️', cancel: true }); sel = 0; gCab(); gDraw();
+  }
+  function gCab() {
+    gTopo.textContent = ''; const bx = document.createElement('div'); bx.style.cssText = 'padding:8px 12px;border-radius:9px;background:#0a141d;border:1px solid ' + (gBusca ? '#ffd24a' : '#2b4a5c') + ';margin-bottom:8px'; bx.textContent = gBusca ? '🔎 ' + gBusca + '▏' : '🔎 Digite para procurar. Exemplo: literatura'; if (!gBusca) bx.style.color = '#9fb4c0'; gTopo.append(bx);
+    const ab = document.createElement('div'); ab.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px'; G_ABAS.forEach((a, i) => { const b = document.createElement('div'), on = i === gAba && !gBusca; b.textContent = a[0]; b.style.cssText = 'padding:5px 9px;border-radius:8px;cursor:pointer;font-size:13px;' + (on ? 'background:#ffd24a;color:#221a00;font-weight:700' : 'background:#1b2f3d'); b.onclick = () => { gAba = i; gBusca = ''; gFiltra(); }; ab.append(b); }); gTopo.append(ab);
+  }
   // --- menu de destinos ([J]; setas + Enter, ou clique) ---
   function gDraw() {
-    lst.textContent = '';
+    lst.textContent = ''; if (!items.length) { const v = document.createElement('div'); v.style.cssText = 'padding:18px;opacity:.8'; v.textContent = 'Nenhum lugar com esse nome. Apague com Backspace e tente outra palavra.'; lst.appendChild(v); }
     items.forEach((it, i) => {
       const r = document.createElement('div'); r.style.cssText = 'padding:7px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:18px;' + (i === sel ? 'background:#00b8d4;color:#00262e;font-weight:700' : '');
-      const a = document.createElement('span'), b = document.createElement('span'); a.textContent = (it.ic || '📍') + ' ' + it.name; b.textContent = it.dist != null ? fm(it.dist) : ''; b.style.opacity = '.75'; r.append(a, b);
+      const a = document.createElement('span'), b = document.createElement('span'); a.textContent = (it.ic || '📍') + ' ' + it.name; if (it.ilha && (gBusca || gAba === 0 || gAba > 5)) { const o = document.createElement('small'); o.style.cssText = 'opacity:.7;font-weight:400'; o.textContent = '  ' + G_ILHAS[it.ilha][1]; a.append(o); } b.style.whiteSpace = 'nowrap'; b.textContent = it.dist != null ? fm(it.dist) : ''; b.style.opacity = '.75'; r.append(a, b);
       r.onclick = () => gPick(it); r.onmouseenter = () => { if (sel !== i) { sel = i; gDraw(); } }; lst.appendChild(r); if (i === sel) r.scrollIntoView({ block: 'nearest' });
     });
   }
@@ -9172,11 +9191,10 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     if (menu) return; if (inside) { toast('🧭 Saia do local para usar o GPS'); return; }
     for (const k in keys) keys[k] = false;
     const q = driving ? driving.pos : player.pos;
-    const ilhaK = (p) => (window.ILHA_TOPO && window.ILHA_TOPO.has(p.name) ? 3 : p.ic === '🌉' ? 2 : window.ILHA_EM && window.ILHA_EM(p.x, p.z) ? 1 : 0); items = places().map((p) => ({ ...p, dist: Math.hypot(p.x - q.x, p.z - q.z) })).sort((a, b) => (ilhaK(b) - ilhaK(a)) * 1e9 + a.dist - b.dist);
-    if (gps.cur) items.unshift({ name: 'Cancelar rota', ic: '✖️', cancel: true });
-    sel = 0; menu = document.createElement('div'); menu.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(420px,92vw);padding:14px;border-radius:16px;background:rgba(12,22,32,.92);color:#fff;font:15px system-ui,sans-serif;border:2px solid #00e5ff;box-shadow:0 8px 30px rgba(0,0,0,.6)';
-    const h = document.createElement('div'); h.innerHTML = '<b style="font-size:18px">🧭 GPS — escolha o destino</b><div style="font-size:12px;opacity:.7;margin:2px 0 8px">↑ ↓ escolher · Enter confirmar · Esc ou J fechar</div>';
-    lst = document.createElement('div'); lst.style.cssText = 'max-height:56vh;overflow:auto'; menu.append(h, lst); document.body.appendChild(menu); gDraw();
+    gTodos = places().map((p) => ({ ...p, dist: Math.hypot(p.x - q.x, p.z - q.z) })).sort((a, b) => a.dist - b.dist); gBusca = '';
+    sel = 0; menu = document.createElement('div'); menu.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(640px,94vw);padding:14px;border-radius:16px;background:rgba(12,22,32,.92);color:#fff;font:15px system-ui,sans-serif;border:2px solid #00e5ff;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+    const h = document.createElement('div'); h.innerHTML = '<b style="font-size:18px">🧭 GPS — escolha o destino</b><div style="font-size:12px;opacity:.7;margin:2px 0 8px">← → trocar de aba · ↑ ↓ escolher · Enter traçar a rota · Esc fechar</div>';
+    lst = document.createElement('div'); lst.style.cssText = 'height:46vh;overflow:auto'; gTopo = document.createElement('div'); menu.append(h, gTopo, lst); document.body.appendChild(menu); gFiltra();
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {} startEl.style.display = 'none';
   }
   function gClose() {
@@ -9188,16 +9206,21 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     const q = driving ? driving.pos : player.pos, R = gRoute(q.x, q.z, it); if (!R) { toast('🧭 Não encontrei rota até ' + it.name); return; }
     gps.cur = R; toast('🧭 Rota traçada: ' + it.name);
   }
-  addEventListener('keydown', (e) => {
+  const gTecla = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!menu) { if (e.code === 'KeyJ' && !e.repeat) { e.preventDefault(); gOpen(); } return; }
-    if (e.code === 'KeyM') return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    if (e.code === 'Escape' || e.code === 'KeyJ') gClose();
-    else if (e.code === 'ArrowDown') { sel = (sel + 1) % items.length; gDraw(); }
-    else if (e.code === 'ArrowUp') { sel = (sel - 1 + items.length) % items.length; gDraw(); }
-    else if (e.code === 'Enter') gPick(items[sel]);
-  }, true);
+    e.stopImmediatePropagation(); e.preventDefault(); const nI = items.length || 1;
+    if (e.code === 'Escape') { if (gBusca) { gBusca = ''; gFiltra(); } else gClose(); }
+    else if (e.code === 'KeyJ' && !gBusca) { if (!e.repeat) gClose(); }
+    else if (e.code === 'Backspace') { gBusca = gBusca.slice(0, -1); gFiltra(); }
+    else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { gBusca = ''; gAba = (gAba + (e.code === 'ArrowRight' ? 1 : G_ABAS.length - 1)) % G_ABAS.length; gFiltra(); }
+    else if (e.key && e.key.length === 1 && (e.key !== ' ' || gBusca)) { if (gBusca.length < 40) { gBusca += e.key; gFiltra(); } }
+    else if (e.code === 'ArrowDown') { sel = (sel + 1) % nI; gDraw(); }
+    else if (e.code === 'ArrowUp') { sel = (sel - 1 + nI) % nI; gDraw(); }
+    else if (e.code === 'Enter' && items.length) gPick(items[sel]);
+  };
+  window.M27_GPS_TECLA = (e) => { if (!menu) return false; gTecla(e); return true; };
+  addEventListener('keydown', gTecla, true);
   addEventListener('mousedown', (e) => { if (menu) e.stopImmediatePropagation(); }, true);
   document.addEventListener('pointerlockchange', () => { if (menu) startEl.style.display = 'none'; });
 }
@@ -13254,7 +13277,7 @@ const GAME = JOGOS[ILHA_ID];
         if (L.frente && (L.i === 1 || L.i === 2) && ni < NEG.length) {
           const [kind, nome] = NEG[ni++], [fg, bg] = COR[kind], ox = L.x - 0.02, oz = L.z;
           const l = K.letreiro(nome.toUpperCase(), 8.4, 0.95, fg, bg, { borda: true }); l.position.set(ox - 0.45, 3.55, oz); l.rotation.y = -PI / 2; g.add(l);
-          if (kind === 'bar') { const c = K.letreiro('♠ TRUCO · BURACO · POKER ♥', 5.4, 0.55, '#ffd24a', '#14301f', { borda: true }); c.position.set(ox - 0.5, nome === 'Boteco do Lampião' ? 2.74 : 4.36, oz); c.rotation.y = -PI / 2; g.add(c); }
+          if (kind === 'bar') { const c = K.letreiro('♠ TRUCO · BURACO · POKER ♥', 5.4, 0.55, '#ffd24a', '#14301f', { borda: true }); c.position.set(ox - 0.5, /^Boteco/.test(nome) ? 2.74 : 4.36, oz); c.rotation.y = -PI / 2; if (/^Boteco/.test(nome)) c.scale.setScalar(0.66); g.add(c); }
           const tm = toldoT(bg); for (const dz of [-3.2, 3.2]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), tm); t.position.set(ox - 0.75, 2.75, oz + dz); t.rotation.set(0, -PI / 2, 0); t.rotateX(-0.75); g.add(t); }
           // placa pendurada de ferro
           box(1.1, 0.06, 0.06, M(0x2a2f36), ox - 0.55, 3.0, oz + 1.6, { cast: false }); const pl = K.letreiro(IC[kind] + ' ' + { bar: 'BAR', sucos: 'SUCOS', restaurante: 'COMIDA' }[kind], 1.2, 0.5, fg, bg, { borda: true }); pl.position.set(ox - 1.0, 2.62, oz + 1.6); g.add(pl);
