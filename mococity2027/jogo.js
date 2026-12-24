@@ -617,7 +617,7 @@ const ground = (() => {   // gramado limitado pela costa orgânica (contorno coa
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: grassTex }));
 })();
 ground.receiveShadow = true;
-scene.add(ground); ground.material.color.setHex(0xa8b890);
+faseCidade(false); scene.add(ground); faseCidade(true); ground.material.color.setHex(0xa8b890);
 {
   const hm = new THREE.MeshLambertMaterial({ color: 0x4f8a45, flatShading: true });
   for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283 + rand() * 0.2, r = 1500 + rand() * 60, h = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 9), hm); h.scale.set(60 + rand() * 50, 14 + rand() * 24, 60 + rand() * 50); h.position.set(Math.cos(a) * r, -2, Math.sin(a) * r); scene.add(h); }
@@ -2800,7 +2800,7 @@ float sandH(float d){
   for (const L of LV) for (let i = 0; i <= NA; i++) { const th = (i % NA) / NA * Math.PI * 2, r = coastR(th, L); pos.push(r * Math.cos(th), L <= 670 ? -0.03 : sandYat(L), r * Math.sin(th)); }
   for (let k = 0; k < LV.length - 1; k++) for (let i = 0; i < NA; i++) { const a = k * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const sand = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xe8d6a5 })); sand.receiveShadow = true; scene.add(sand);
+  const sand = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xe8d6a5 })); sand.receiveShadow = true; faseCidade(false); scene.add(sand); faseCidade(true);
   faseCidade(false);
   const seaFar = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x17789f, roughness: 0.3, metalness: 0.1 }));
   seaFar.position.y = -3.2; scene.add(seaFar);
@@ -2945,6 +2945,7 @@ function updateNpcShared() {
 /* ===== MOCOCITY 2027 · PESSOAS =====
    Corpo modelado por anéis, com rosto, orelhas, cabelo, mãos e sapatos. As malhas são
    divididas por todos; cada pessoa só tem a sua paleta (uPal), então pesa pouco. */
+const HEROI = { p: null, pediu: false };
 const PX = { pele: 0, cabelo: 1, camisa: 2, colete: 3, calca: 4, sapato: 5, sola: 6, branco: 7, iris: 8, labio: 9, bone: 10, manga: 11, braco: 12, ante: 13, coxa: 14, canela: 15, escuro: 16, detalhe: 17 };
 const pxSm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function pxGrade(nu, nv, ponto, cor, fecha = true) {   // grade u (volta) × v (altura); quadrados com cor própria e normal suave
@@ -3174,7 +3175,154 @@ function pxMaterial(pal) {
 }
 const pxC = (h, k = 1) => { const c = new THREE.Color(h); c.multiplyScalar(k); return new THREE.Vector3(c.r, c.g, c.b); };
 /* Troca o corpo de foto pelo modelado, usando as mesmas articulações e a mesma animação. */
+/* ===== MOCOCITY 2027 · GENTE DE VERDADE =====
+   Corpos, rostos, roupas e movimentos da coleção Microsoft Rocketbox (licença MIT, em gente/LICENCA.txt).
+   Cada pessoa é um desenho só por quadro: os ossos são calculados aqui e a pele acompanha na placa de vídeo. */
+const GENTE = { mods: new Map(), clips: {}, mov: null, pronto: false, falhou: false, usos: {}, fila: [], indo: 0, pessoas: new Set(), base: 'gente/' };
+const G_NO = 29, G_CAB = 5, G_PESC = 4, G_JAW = 6;
+const gBaixa = async (u) => { const r = await fetch(GENTE.base + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
+const gAbre = async (u) => new Response((await gBaixa(u)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+GENTE.inicio = (async () => {
+  const [g, m, b] = await Promise.all([gBaixa('gente.json').then((r) => r.json()), gBaixa('movimentos.json').then((r) => r.json()), gAbre('movimentos.gz')]);
+  for (const c of m) { c.q = new Int16Array(b, c.o, c.nf * (G_NO * 4 + 3)); c.dur = c.nf / c.fps; GENTE.clips[c.n] = c; }
+  for (const p of g.p) GENTE.mods.set(p.n, { m: p, estado: 0, cl: {} });
+  GENTE.pronto = true;
+})().catch((e) => { GENTE.falhou = true; console.warn('gente', e); });
+/* ---------- modelo ---------- */
+function gModelo(nome) {
+  const M = GENTE.mods.get(nome); if (M.p) return M.p;
+  M.p = (async () => {
+    const m = M.m, heroi = nome === 'Heroi', [b, tx] = await Promise.all([gAbre(nome + '.gz'), new Promise((ok, erro) => new THREE.TextureLoader().load(GENTE.base + nome + (GRAF === 0 && !heroi ? '_p' : '') + '.webp', ok, undefined, erro))]);
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = GRAF === 0 ? 2 : 6; M.tx = tx;
+    const nv = m.nv, S = new Int16Array(b, 0, nv * 12), U = new Uint16Array(b, 0, nv * 12), B = new Int8Array(b, 0, nv * 24), C = new Uint8Array(b, 0, nv * 24), P = new Int16Array(nv * 4), N = new Int8Array(nv * 4), T = new Uint16Array(nv * 2), O = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4);
+    for (let i = 0; i < nv; i++) { for (let k = 0; k < 3; k++) { P[i * 4 + k] = S[i * 12 + k]; N[i * 4 + k] = B[i * 24 + 8 + k]; } T[i * 2] = U[i * 12 + 6]; T[i * 2 + 1] = U[i * 12 + 7]; for (let k = 0; k < 4; k++) { O[i * 4 + k] = C[i * 24 + 16 + k]; W[i * 4 + k] = C[i * 24 + 20 + k]; } }
+    const at = { position: new THREE.BufferAttribute(P, 4, true), normal: new THREE.BufferAttribute(N, 4, true), uv: new THREE.BufferAttribute(T, 2, true), gOs: new THREE.BufferAttribute(O, 4, false), gPe: new THREE.BufferAttribute(W, 4, true) };
+    let o = nv * 24; M.geo = m.ni.map((n) => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(o, o + n * 2)), 1)); o += n * 2; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); g.boundingBox = new THREE.Box3(new THREE.Vector3(-0.8, 0, -0.8), new THREE.Vector3(0.8, 1.95, 0.8)); return g; });
+    const v = (i) => new THREE.Vector3(m.bp[i * 3], m.bp[i * 3 + 1], m.bp[i * 3 + 2]); M.perna = v(7).distanceTo(v(8)) + v(8).distanceTo(v(9));
+    M.dl = new Float32Array(G_NO * 3); for (let i = 1; i < G_NO; i++) for (let k = 0; k < 3; k++) M.dl[i * 3 + k] = m.bp[i * 3 + k] - m.bp[m.pai[i] * 3 + k];
+    M.estado = 2; return M;
+  })(); M.p.catch(() => { M.estado = -1; }); return M.p;
+}
+// movimento já convertido para este corpo: giro de cada osso em relação à pose de repouso
+function gClip(M, nome) {
+  if (M.cl[nome]) return M.cl[nome]; const c = GENTE.clips[nome], R = M.m.bq, F = new Float32Array(c.nf * (G_NO * 4 + 3)), L = G_NO * 4 + 3;
+  for (let f = 0; f < c.nf; f++) { for (let b = 0; b < G_NO; b++) {
+    const i = f * L + b * 4, ax = c.q[i] / 32767, ay = c.q[i + 1] / 32767, az = c.q[i + 2] / 32767, aw = c.q[i + 3] / 32767, bx = -R[b * 4], by = -R[b * 4 + 1], bz = -R[b * 4 + 2], bw = R[b * 4 + 3];
+    let x = ax * bw + aw * bx + ay * bz - az * by, y = ay * bw + aw * by + az * bx - ax * bz, z = az * bw + aw * bz + ax * by - ay * bx, w = aw * bw - ax * bx - ay * by - az * bz; if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
+    F[i] = x; F[i + 1] = y; F[i + 2] = z; F[i + 3] = w; }
+    for (let k = 0; k < 3; k++) F[f * L + G_NO * 4 + k] = c.q[f * L + G_NO * 4 + k] / 8000 * M.perna; }
+  return (M.cl[nome] = { c, F, L });
+}
+const _gA = new Float32Array(G_NO * 4 + 3), _gP = new Float32Array(G_NO * 3);
+function gAmostra(K, t, S, peso) {   // soma ao rascunho S o quadro no tempo t, com peso
+  const c = K.c, x = ((t * c.fps) % c.nf + c.nf) % c.nf, f0 = Math.floor(x) % c.nf, f1 = (f0 + 1) % c.nf, u = x - Math.floor(x), a = f0 * K.L, b = f1 * K.L, F = K.F, p0 = peso * (1 - u), p1 = peso * u;
+  for (let i = 0; i < G_NO * 4; i += 4) { const d = F[a + i] * F[b + i] + F[a + i + 1] * F[b + i + 1] + F[a + i + 2] * F[b + i + 2] + F[a + i + 3] * F[b + i + 3], q = d < 0 ? -p1 : p1, e = S[i] * F[a + i] + S[i + 1] * F[a + i + 1] + S[i + 2] * F[a + i + 2] + S[i + 3] * F[a + i + 3], s = e < 0 ? -1 : 1; for (let k = 0; k < 4; k++) S[i + k] += s * (F[a + i + k] * p0 + F[b + i + k] * q); }
+  for (let k = G_NO * 4; k < K.L; k++) S[k] += F[a + k] * p0 + F[b + k] * p1;
+}
+function gGira(S, b, ax, ay, az, ang) { const s = Math.sin(ang / 2), w = Math.cos(ang / 2), x = ax * s, y = ay * s, z = az * s, i = b * 4, qx = S[i], qy = S[i + 1], qz = S[i + 2], qw = S[i + 3]; S[i] = w * qx + x * qw + y * qz - z * qy; S[i + 1] = w * qy + y * qw + z * qx - x * qz; S[i + 2] = w * qz + z * qw + x * qy - y * qx; S[i + 3] = w * qw - x * qx - y * qy - z * qz; }
+function gOssos(M, S, U) {   // rascunho → matrizes 3×4 de cada osso
+  const bp = M.m.bp, pai = M.m.pai, P = _gP, D = M.dl;
+  for (let b = 0; b < G_NO; b++) {
+    const i = b * 4; let x = S[i], y = S[i + 1], z = S[i + 2], w = S[i + 3]; const l = 1 / (Math.hypot(x, y, z, w) || 1); x *= l; y *= l; z *= l; w *= l; S[i] = x; S[i + 1] = y; S[i + 2] = z; S[i + 3] = w;
+    const a = b * 12, m0 = 1 - 2 * (y * y + z * z), m1 = 2 * (x * y - z * w), m2 = 2 * (x * z + y * w), m4 = 2 * (x * y + z * w), m5 = 1 - 2 * (x * x + z * z), m6 = 2 * (y * z - x * w), m8 = 2 * (x * z - y * w), m9 = 2 * (y * z + x * w), m10 = 1 - 2 * (x * x + y * y);
+    let px, py, pz; if (b === 0) { px = S[G_NO * 4]; py = S[G_NO * 4 + 1]; pz = S[G_NO * 4 + 2]; } else { const q = pai[b], e = q * 12, dx = D[b * 3], dy = D[b * 3 + 1], dz = D[b * 3 + 2]; px = P[q * 3] + U[e] * dx + U[e + 1] * dy + U[e + 2] * dz; py = P[q * 3 + 1] + U[e + 4] * dx + U[e + 5] * dy + U[e + 6] * dz; pz = P[q * 3 + 2] + U[e + 8] * dx + U[e + 9] * dy + U[e + 10] * dz; }
+    P[b * 3] = px; P[b * 3 + 1] = py; P[b * 3 + 2] = pz; const X = bp[b * 3], Y = bp[b * 3 + 1], Z = bp[b * 3 + 2];
+    U[a] = m0; U[a + 1] = m1; U[a + 2] = m2; U[a + 3] = px - (m0 * X + m1 * Y + m2 * Z); U[a + 4] = m4; U[a + 5] = m5; U[a + 6] = m6; U[a + 7] = py - (m4 * X + m5 * Y + m6 * Z); U[a + 8] = m8; U[a + 9] = m9; U[a + 10] = m10; U[a + 11] = pz - (m8 * X + m9 * Y + m10 * Z);
+  }
+}
+/* ---------- material ---------- */
+const G_VS = '#include <common>\nattribute vec4 gOs; attribute vec4 gPe; uniform vec4 uOs[' + G_NO * 3 + '];\nvec4 gL0, gL1, gL2; void gPele() { ivec4 k = ivec4(gOs + 0.5) * 3; gL0 = uOs[k.x] * gPe.x + uOs[k.y] * gPe.y + uOs[k.z] * gPe.z + uOs[k.w] * gPe.w; gL1 = uOs[k.x + 1] * gPe.x + uOs[k.y + 1] * gPe.y + uOs[k.z + 1] * gPe.z + uOs[k.w + 1] * gPe.w; gL2 = uOs[k.x + 2] * gPe.x + uOs[k.y + 2] * gPe.y + uOs[k.z + 2] * gPe.z + uOs[k.w + 2] * gPe.w; }';
+const gVert = (sh, os) => { sh.uniforms.uOs = os; sh.vertexShader = sh.vertexShader.replace('#include <common>', G_VS).replace('#include <beginnormal_vertex>', 'gPele(); vec3 objectNormal = vec3(dot(gL0.xyz, normal), dot(gL1.xyz, normal), dot(gL2.xyz, normal));').replace('#include <begin_vertex>', (sh.vertexShader.includes('beginnormal_vertex') ? '' : 'gPele(); ') + 'vec4 gQ = vec4(position * ' + (32767 / 12000).toFixed(6) + ', 1.0); vec3 transformed = vec3(dot(gL0, gQ), dot(gL1, gQ), dot(gL2, gQ));'); };
+function gMaterial(M, os, tom) {
+  const alfa = true, o = { map: M.tx, side: alfa ? THREE.DoubleSide : THREE.FrontSide, alphaTest: alfa ? 0.42 : 0 }, m = GRAF === 0 ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial({ ...o, roughness: 0.74, metalness: 0, envMapIntensity: 0.8 });
+  m.onBeforeCompile = (sh) => { gVert(sh, os); sh.uniforms.uTom = { value: tom }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTom;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= uTom;'); ambLeve(sh); if (GRAF === 0) sh.fragmentShader = sh.fragmentShader.replace('vec3(0.95, 1.0, 1.06) *', 'vec3(1.02, 1.0, 0.99) * 1.15 *'); };
+  m.customProgramCacheKey = () => 'gente' + GRAF + alfa; return m;
+}
+/* ---------- quem é quem ---------- */
+const G_ESC = [0.42, 0.42];
+const GF = ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_08', 'Female_Adult_09', 'Female_Adult_11', 'Female_Adult_12', 'Female_Adult_13', 'Female_Adult_14', 'Female_Adult_15', 'Female_Adult_17', 'Female_Party_01', 'Female_Party_02', 'Sports_Female_02', 'Business_Female_01', 'Business_Female_03'];
+const GMm = ['Male_Adult_01', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_06', 'Male_Adult_07', 'Male_Adult_08', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_11', 'Male_Adult_12', 'Male_Adult_13', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_17', 'Male_Adult_20', 'Wood_Male_01', 'Business_Male_06', 'Business_Male_07', 'Sports_Male_04'];
+const G_MORENOS = new Set(['Male_Adult_12', 'Male_Adult_17', 'Male_Adult_04', 'Wood_Male_01', 'Male_Adult_10', 'Female_Adult_15', 'Female_Party_02', 'Business_Female_01', 'Female_Adult_11', 'Business_Male_06', 'Female_Adult_09']);
+const G_VELHOS = new Set(['Male_Adult_03', 'Male_Adult_05', 'Male_Adult_13', 'Male_Adult_14', 'Business_Male_07', 'Business_Male_04', 'Gardener_Male_01', 'Business_Female_03', 'Female_Adult_09', 'Female_Adult_13', 'Female_Adult_14']);
+const G_JOVENS = new Set(['Male_Adult_01', 'Male_Adult_04', 'Male_Adult_06', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_16', 'Male_Adult_17', 'Female_Adult_12', 'Female_Adult_08', 'Female_Adult_01', 'Female_Adult_17', 'Female_Adult_03', 'Female_Party_01']);
+const G_PROF = [   // [profissão, mulher, homem]
+  [/m[ée]dic|dentist|veterin|farmac|cientist|pesquisad|qu[ií]mic|bi[óo]log|laborat/i, ['Medical_Female_02'], ['Medical_Male_02']], [/enferm|fisioter|t[ée]cnic[oa] de enf/i, ['Medical_Female_01'], ['Medical_Male_04']],
+  [/polici|delegad|investigador|guarda|inspetor|sargento|cabo\b/i, null, ['Police_Male_01']], [/seguran[çc]a|vigi|porteir|carcereir/i, null, ['Security_Male_01']], [/bombeir/i, null, ['Fire_Male_03']],
+  [/cozinh|chef|padeir|confeit|pizzaiol|merendeir/i, ['Chef_Female_01'], null], [/pedreir|engenheir|obra|eletricist|encanador|mec[âa]nic|oper[áa]ri|construt|petrole|mineir/i, null, ['Construction_Male_04', 'Construction_Male_07']],
+  [/jardineir|agricult|caseir|fazendeir|produtor|lavrador|colhedor|agr[ôo]nom|tratador|cafeicult/i, null, ['Gardener_Male_01', 'Wood_Male_01']],
+  [/advogad|juiz|prefeit|vereador|gerente|diretor|empres[áa]ri|contador|banc[áa]ri|corretor|secret[áa]ri|executiv|reitor|banqueir|crupi/i, ['Business_Female_01', 'Business_Female_03'], ['Business_Male_01', 'Business_Male_04', 'Business_Male_06', 'Business_Male_07']],
+  [/gar[çc]o|barm|barwom|atendente/i, ['Business_Female_01'], ['Business_Male_06']], [/personal|atleta|jogador|treinador|salva|surf|nadador/i, ['Sports_Female_02'], ['Sports_Male_04']]];
+function gEscolhe(L, pp) {
+  const fem = !!L.fem, id = L.age != null ? L.age : 30, praia = L.shirt != null && L.shirt === L.skin, men = (a) => { let b = null, m = 1e9; for (const n of a) { const u = (GENTE.usos[n] || 0) + Math.random() * 0.9; if (u < m) { m = u; b = n; } } return b; };
+  if (id < 14) return fem ? 'Female_Child_01' : men(['Male_Child_01', 'Male_Child_02']);
+  if (praia) return fem ? 'Sports_Female_01' : 'Sports_Male_01';
+  const jb = pp && pp.job ? String(pp.job) : ''; if (jb && jb !== 'Cliente' && !(jb.startsWith('Aposent') || jb.startsWith('Estud'))) for (const [re, f, m] of G_PROF) if (re.test(jb)) { const a = fem ? f : m; if (a) return men(a); break; }
+  let a = (fem ? GF : GMm).slice(); const esc = L.skin != null && [0xc68642, 0x8d5524].includes(L.skin);
+  if (id >= 55) { const b = a.concat(fem ? [] : ['Business_Male_04', 'Gardener_Male_01']).filter((n) => G_VELHOS.has(n)); if (b.length) a = b; } else { a = a.filter((n) => !(G_VELHOS.has(n) && id < 38)); if (id < 23) a = a.filter((n) => G_JOVENS.has(n)); }
+  if (esc) { const b = a.filter((n) => G_MORENOS.has(n)); if (b.length && Math.random() < 0.75) a = b; }
+  return men(a);
+}
+const gSexo = (n) => (/Female/.test(n) ? 'f' : 'm');
+const G_ANDA = { f: ['f_walk_neutral', 'f_walk_neutral_01', 'f_walk_neutral_02', 'f_walk_stroll_01', 'f_walk_cool_01', 'f_walk_self-assured'], m: ['m_walk_neutral', 'm_walk_neutral_01', 'm_walk_neutral_02', 'm_walk_stroll_01', 'm_walk_cool_01'] };
+const G_PARA = ['idle_neutral_01', 'idle_neutral_02', 'idle_neutral_03', 'idle_neutral_04', 'idle_neutral_05', 'idle_breathe_01', 'idle_waiting_01', 'idle_look_around_01', 'idle_scratch_head_01', 'idle_touch_hair_01'];
+const G_FALA = ['gestic_talk_neutral_01', 'gestic_talk_neutral_02', 'gestic_talk_relaxed_01', 'gestic_talk_excited_01'], G_SENTA = ['sit_chair_idle_neutral_01', 'sit_chair_breathe_01', 'sit_chair_idle_relaxed_01'], G_DANCA = ['dancing_neutral', 'dancing_cool'];
+const _gW = new THREE.Vector3(), _gSor = (a) => a[Math.floor(Math.random() * a.length)];
+class Pessoa {
+  constructor(g, M, op = {}) {
+    this.g = g; this.M = M; this.op = op; this.sx = gSexo(M.m.n); this.os = { value: new Float32Array(G_NO * 12) };
+    const k = op.tom || 1; this.tom = new THREE.Color(k, k, k); this.raiz = new THREE.Group(); g.add(this.raiz);
+    this.malha = new THREE.Mesh(M.geo[0], gMaterial(M, this.os, this.tom)); this.malha.castShadow = GRAF > 0; this.malha.receiveShadow = GRAF > 0;
+    if (GRAF > 0) { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (s) => gVert(s, this.os); d.customProgramCacheKey = () => 'gentesombra'; this.malha.customDepthMaterial = d; }
+    this.raiz.add(this.malha); this.anda = _gSor(G_ANDA[this.sx]); this.corre = this.sx + '_run_neutral'; this.a = null; this.b = null; this.ta = this.tb = 0; this.mx = 1; this.vel = 0; this.pos = null; this.olha = 0; this.lod = 0; this.acum = 0; this.bocaT = Math.random() * 9; this.fim = 0;
+  }
+  toca(n, t = Math.random() * 6) { if (this.a && this.a.c.n === n) return; this.b = this.a; this.tb = this.ta; this.a = gClip(this.M, n); this.ta = t; this.mx = this.b ? 0 : 1; }
+  passo(T, dt, fala, u, forca) {
+    this.acum += dt; const p = this.raiz.getWorldPosition(_gW), cx = camera.position.x - p.x, cz = camera.position.z - p.z, d2 = cx * cx + cz * cz; const lim = GRAF === 0 ? [7, 20] : GRAF === 1 ? [12, 30] : [20, 45];
+    const lod = this.op.heroi ? 0 : d2 < lim[0] ** 2 ? 0 : d2 < lim[1] ** 2 ? 1 : 2; if (lod !== this.lod || this.malha.geometry !== this.M.geo[lod]) { this.lod = lod; this.malha.geometry = this.M.geo[lod]; }
+    if (!forca && lod === 2 && this.acum < 0.045) return; dt = Math.min(0.12, this.acum); this.acum = 0;
+    const esc = this.g.scale.y * this.raiz.scale.y, gp = this.g.position; if (!this.pos) this.pos = gp.clone(); let v = Math.hypot(gp.x - this.pos.x, gp.z - this.pos.z) / Math.max(dt, 1e-3); this.pos.copy(gp); if (v > 14) v = 0; this.vel += (v - this.vel) * Math.min(1, dt * 9);
+    const lx = u.legL ? u.legL.rotation.x : 0, rx = u.legR ? u.legR.rotation.x : 0, sent = lx < -1.15 && rx < -1.15, braco = u.armL ? Math.max(Math.abs(u.armL.rotation.x), Math.abs(u.armR.rotation.x)) : 0; let q, vt = 1;
+    if (sent) { if (!this.a || !/sit_/.test(this.a.c.n)) this.toca(this.sx + '_' + _gSor(G_SENTA)); this.raiz.position.y = 0.93 / this.g.scale.y * 1 - 0.74 * this.M.perna * this.raiz.scale.y; }
+    else {
+      this.raiz.position.y = 0;
+      if (this.vel > 0.25) { const cor = this.vel > (this.corr ? 2.5 : 3.1); this.corr = cor; q = cor ? this.corre : this.anda; const c = GENTE.clips[q]; if (!this.a || this.a.c.n !== q) { const f = this.a && c.vel && this.a.c.vel ? (this.ta / this.a.c.dur) % 1 * c.dur : 0; this.toca(q, f); } vt = clamp(this.vel / (c.vel * this.M.perna * esc), 0.5, cor ? 1.7 : 1.75); }
+      else if (fala) { if (!this.a || !/talk/.test(this.a.c.n) || this.ta > this.fim) { this.toca(this.sx + '_' + _gSor(G_FALA)); this.fim = this.ta + 7; } }
+      else if (braco > 1.25) { if (!this.a || !/danc/.test(this.a.c.n)) this.toca(this.sx + '_' + _gSor(G_DANCA)); }
+      else if (!this.a || !/idle/.test(this.a.c.n) || this.ta > this.fim) { this.toca(this.sx + '_' + _gSor(G_PARA)); this.fim = this.ta + 7 + Math.random() * 14; }
+    }
+    this.ta += dt * vt; if (this.b) { this.tb += dt * (this.b.c.vel ? 0.9 : 1); this.mx = Math.min(1, this.mx + dt / 0.32); if (this.mx >= 1) this.b = null; }
+    const S = _gA; S.fill(0); const e = this.mx * this.mx * (3 - 2 * this.mx); gAmostra(this.a, this.ta, S, this.b ? e : 1); if (this.b) gAmostra(this.b, this.tb, S, 1 - e);
+    if (lod < 2) {   // cabeça acompanha quem está perto; boca mexe ao falar
+      let alvo = 0; if (!this.op.heroi && d2 < 30) { const f = this.g.getWorldQuaternion(_gQ), fx = 2 * (f.x * f.z + f.w * f.y), fz = 1 - 2 * (f.x * f.x + f.y * f.y), an = Math.atan2(cx, cz) - Math.atan2(fx, fz), w = Math.atan2(Math.sin(an), Math.cos(an)); if (Math.abs(w) < 1.7) alvo = clamp(w, -0.95, 0.95) * (fala || d2 < 12 ? 0.85 : 0.4); }
+      this.olha += (alvo - this.olha) * Math.min(1, dt * 4); for (let b = 0; b < G_NO * 4; b += 4) { const l = 1 / (Math.hypot(S[b], S[b + 1], S[b + 2], S[b + 3]) || 1); S[b] *= l; S[b + 1] *= l; S[b + 2] *= l; S[b + 3] *= l; }
+      if (Math.abs(this.olha) > 0.01) { gGira(S, G_PESC, 0, 1, 0, this.olha * 0.35); gGira(S, G_CAB, 0, 1, 0, this.olha * 0.85); gGira(S, G_JAW, 0, 1, 0, this.olha * 0.85); }
+      if (fala) { this.bocaT += dt; const i = G_CAB * 4, x = S[i], y = S[i + 1], z = S[i + 2], w = S[i + 3], a = 0.10 * (0.5 + 0.5 * Math.sin(this.bocaT * 17)) * (0.55 + 0.45 * Math.sin(this.bocaT * 5.3)); gGira(S, G_JAW, 1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), a); }
+    }
+    gOssos(this.M, S, this.os.value);
+  }
+}
+const _gQ = new THREE.Quaternion();
+/* ---------- troca o boneco antigo pela pessoa ---------- */
 function buildNpcV2(g, L, o) {
+  if (GENTE.falhou || typeof DecompressionStream === 'undefined') return buildNpcPX(g, L, o);
+  const u = g.userData, Lc = { ...L }, antigos = g.children.slice(); u.v2 = true; for (const m of [...u.hi, ...u.dyn, ...u.lo]) m.visible = false; u.hi.length = u.dyn.length = u.lo.length = 0; for (const c of antigos) g.remove(c); u.hatOn = false;
+  const ped = { g, L: Lc, p: null }; GENTE.fila.push(ped);
+  u.tick = (T, dt, fala) => { if (ped.p) ped.p.passo(T, dt, !!fala, u); };
+  u.trocaPessoa = () => ped.p;
+}
+function gFila() {   // monta primeiro quem está perto
+  if (!GENTE.pronto || !GENTE.fila.length) return; if (GENTE.fila.length && GENTE.falhou) return;
+  const F = GENTE.fila; let n = 0;
+  if (!gFila.t || performance.now() - gFila.t > 900) { gFila.t = performance.now(); for (const f of F) { f.g.getWorldPosition(_gW); f.d = (_gW.x - player.pos.x) ** 2 + (_gW.z - player.pos.z) ** 2; } F.sort((a, b) => a.d - b.d); }
+  while (F.length && GENTE.indo < 6 && n++ < 6) {
+    const f = F.shift(), q = peds.find((p) => p.g === f.g), pp = f.pp || (q && q.pp) || f.g.userData.pp, nome = gEscolhe(f.L, pp); GENTE.usos[nome] = (GENTE.usos[nome] || 0) + 1; GENTE.indo++;
+    gModelo(nome).then((M) => {
+      const id = f.L.age != null ? f.L.age : 30, p = new Pessoa(f.g, M, { tom: 0.94 + Math.random() * 0.10 }), s = id < 14 ? (0.80 + Math.min(1, Math.max(0, (id - 6) / 8)) * 0.24) / f.g.scale.y : 0.965 + Math.random() * 0.05; p.raiz.scale.setScalar(s); f.p = p;
+      p.passo(0, 0.016, false, f.g.userData, true); GENTE.pessoas.add(p);
+    }).catch((e) => console.warn(nome, e)).finally(() => { GENTE.indo--; });
+  }
+}
+function buildNpcPX(g, L, o) {
   const u = g.userData, rnd = Math.random, age = L.age != null ? L.age : 30, kid = age < 14, fem = !!L.fem, legs = o.legs, arms = o.arms, antigos = g.children.slice(), pick = (a) => a[Math.floor(rnd() * a.length)];
   const pele = L.skin != null ? L.skin : 0xe0ac86, praia = L.shirt === pele, idoso = age >= 68;
   const cab = idoso ? pick([0xb8b2a8, 0xd8d4cc, 0x8d8a84]) : L.hair != null ? (L.hair === 0xb0a090 && age < 55 ? 0x4a3222 : L.hair) : 0x2a1c12;
@@ -4999,7 +5147,7 @@ for (const sx of [1, -1]) {   // braços 3D: ombro, braço, cotovelo, antebraço
   h3addArm('arm' + side, PXG['braco' + side][0].clone(), null); h3addArm('fore' + side, PXG['ante' + side][0].clone(), 'arm' + side);
 }
 function setHero3DExpr(n) { const m = { neutro: 'neutro', feliz: 'sorriso', surpreso: 'surpreso', determinado: 'determinado', irritado: 'determinado', triste: 'neutro' }; h3mat.uniforms.tFace.value = h3face[m[n] || 'neutro']; }
-let heroMode = 'foto3d', h3ph = 0, h3k = 0; const h3last = new THREE.Vector3();
+let heroMode = 'gente', h3ph = 0, h3k = 0; const h3last = new THREE.Vector3();
 function updateHero3D(dt) {
   const p = playerGroup.position, sp = Math.min(12, Math.hypot(p.x - h3last.x, p.z - h3last.z) / Math.max(dt, 1e-3)); h3last.copy(p);
   h3k += (clamp(sp / 3, 0, 1.4) - h3k) * Math.min(1, dt * 10); h3ph += dt * (3.5 + sp * 1.5);
@@ -5021,7 +5169,8 @@ function setSprite(on) {
 function updateHeroSprite(dt) {
   if (!spriteOn) return;
   for (const c of sprHidden) c.visible = false;
-  heroSprite.visible = heroMode === 'sprite'; hero3d.visible = heroMode === 'foto3d';
+  heroSprite.visible = heroMode === 'sprite'; hero3d.visible = heroMode === 'foto3d' || (heroMode === 'gente' && !HEROI.p);
+  if (heroMode === 'gente') { if (!HEROI.p) updateHero3D(dt); return; }
   if (heroMode === 'foto3d') { updateHero3D(dt); return; }
   const p = playerGroup.position, cx = camera.position.x - p.x, cz = camera.position.z - p.z, d = Math.hypot(cx, cz) || 1, vx = cx / d, vz = cz / d;
   const f = playerGroup.rotation.y, fx = Math.sin(f), fz = Math.cos(f), c = fx * vx + fz * vz, side = fx * vz - fz * vx;
@@ -5036,7 +5185,7 @@ function updateHeroSprite(dt) {
   for (const m of Object.values(sprM)) m.color.setScalar(br);
 }
 setSprite(true);
-addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const MS = ['foto3d', 'sprite', 'proc']; heroMode = MS[(MS.indexOf(heroMode) + 1) % 3]; wantSprite = heroMode !== 'proc'; if (!heroGLB) setSprite(wantSprite); toast(heroMode === 'foto3d' ? '🧑 Avatar 3D do desenho (padrão)' : heroMode === 'sprite' ? '🧑 Figura plana do desenho' : '🧑 Personagem procedural antigo'); } });
+addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const MS = ['gente', 'foto3d', 'sprite', 'proc']; heroMode = MS[(MS.indexOf(heroMode) + 1) % 4]; wantSprite = heroMode !== 'proc'; if (!heroGLB) setSprite(wantSprite); toast(heroMode === 'gente' ? '🧑 Protagonista novo (padrão)' : heroMode === 'foto3d' ? '🧑 Avatar 3D do desenho' : heroMode === 'sprite' ? '🧑 Figura plana do desenho' : '🧑 Personagem procedural antigo'); } });
 // ---- Protagonista por modelo 3D externo (.glb): L carrega, Shift+L restaura, V gira 180° ----
 let heroGLB = null;
 function removeHeroGLB() { if (!heroGLB) return; playerGroup.remove(heroGLB.holder); heroGLB.hidden.forEach((c) => (c.visible = true)); heroGLB.mixer.stopAllAction(); heroGLB = null; if (wantSprite) setSprite(true); }
@@ -5911,7 +6060,7 @@ function updateFX(dt) {
   for (const m of winMats) m.emissiveIntensity = 2.4 * night;
   _c.set(0x1a2238).lerp(CW, day).lerp(CD, dusk * 0.5).lerp(CG, w * 0.7);
   for (const s of clouds) { s.position.x += dt * 2; if (s.position.x > 400) s.position.x = -400; s.material.color.copy(_c); s.material.opacity = 0.9 - 0.3 * night; }
-  haloMat.opacity = 0.9 * night; haloMat.visible = night > 0.02; levezaQuadro();
+  haloMat.opacity = 0.9 * night; haloMat.visible = night > 0.02; levezaQuadro(); gFila(); heroiQuadro(dt);
   updateSmoke(dt, day);
   grade.uniforms.uTime.value += dt; grade.uniforms.uSpd.value = spdN * spdN;
 
@@ -13420,7 +13569,7 @@ function m27Iniciar() {
     } else setTimeout(() => toast('🏠 Esta é a sua casa, a antiga Casa Mocca, em frente à Matriz'), 1500);
     if (!CID) toast('🏝️ ' + m27Nome(MUNDO));
   } catch (err) { report(err); }
-  m27Junta(); M27.pronto = true;
+  m27Junta(); m27Sombras(); M27.pronto = true;
   setInterval(() => m27Guardar(), 15000);
   addEventListener('pagehide', () => { if (!M27.saindo) m27Guardar(); });
   if (parent !== window) { startEl.style.display = 'none'; window.focus(); }
@@ -13477,7 +13626,17 @@ function m27Junta() {
     for (const l of cel.values()) if (l.length > 1) { const g = new THREE.Group(); g.position.set(l[0].position.x, 0, l[0].position.z); scene.add(g); juntar(g, l); }
   } catch (e) { report(e); }
 }
+// Materiais simples não recebem a luz do céu: sem isto a sombra fica preta.
+const ambSombra = (sh) => { sh.uniforms.uAmb = AMB_U; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAmb;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(0.92, 1.0, 1.10) * 0.30 * uAmb;'); };
+function m27Sombras() { const f = new Set(); scene.traverse((o) => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (m.isMeshLambertMaterial && !f.has(m)) { f.add(m); if (m.onBeforeCompile === _semHook) { m.onBeforeCompile = ambSombra; m.customProgramCacheKey = () => 'amb27'; m.needsUpdate = true; } } }); }
 function levezaQuadro() {   // quem está escondido não gasta conta
   for (const p of peds) p.g.matrixWorldAutoUpdate = p.g.visible;
   for (const t of traffic) t.group.matrixWorldAutoUpdate = t.group.visible;
+}
+
+/* ===== MOCOCITY 2027 · PROTAGONISTA ===== */
+function heroiQuadro(dt) {
+  const H = HEROI; if (GENTE.pronto && !H.pediu) { H.pediu = true; GENTE.indo++; gModelo('Heroi').then((M) => { H.p = new Pessoa(playerGroup, M, { heroi: true }); H.p.anda = 'm_walk_neutral'; }).catch((e) => console.warn(e)).finally(() => { GENTE.indo--; }); }
+  if (!H.p) return; const v = spriteOn && heroMode === 'gente' && !heroGLB; H.p.raiz.visible = v; if (!v || !playerGroup.visible) { H.p.pos = null; return; }
+  H.p.passo(performance.now() / 1000, dt, bubbleT > 0 && bubbleObj === playerGroup, playerGroup.userData, true);
 }
