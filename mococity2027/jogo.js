@@ -3243,7 +3243,7 @@ const G_ESC = [0.42, 0.42];
 const GF = ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_08', 'Female_Adult_09', 'Female_Adult_11', 'Female_Adult_12', 'Female_Adult_13', 'Female_Adult_14', 'Female_Adult_15', 'Female_Adult_17', 'Female_Party_01', 'Female_Party_02', 'Sports_Female_02', 'Business_Female_01', 'Business_Female_03'];
 const GMm = ['Male_Adult_01', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_06', 'Male_Adult_07', 'Male_Adult_08', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_11', 'Male_Adult_12', 'Male_Adult_13', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_17', 'Male_Adult_20', 'Wood_Male_01', 'Business_Male_06', 'Business_Male_07', 'Sports_Male_04'];
 const G_MORENOS = new Set(['Male_Adult_12', 'Male_Adult_17', 'Male_Adult_04', 'Wood_Male_01', 'Male_Adult_10', 'Female_Adult_15', 'Female_Party_02', 'Business_Female_01', 'Female_Adult_11', 'Business_Male_06', 'Female_Adult_09']);
-const G_VELHOS = new Set(['Male_Adult_03', 'Male_Adult_05', 'Male_Adult_13', 'Male_Adult_14', 'Business_Male_07', 'Business_Male_04', 'Gardener_Male_01', 'Business_Female_03', 'Female_Adult_09', 'Female_Adult_13', 'Female_Adult_14']);
+const G_VELHOS = new Set(['Male_Adult_03', 'Male_Adult_05', 'Male_Adult_13', 'Male_Adult_14', 'Business_Male_07', 'Business_Male_04', 'Gardener_Male_01', 'Business_Female_03', 'Female_Adult_09', 'Female_Adult_13', 'Female_Adult_14', 'Female_Adult_02', 'Female_Adult_05', 'Female_Adult_07']);
 const G_JOVENS = new Set(['Male_Adult_01', 'Male_Adult_04', 'Male_Adult_06', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_16', 'Male_Adult_17', 'Female_Adult_12', 'Female_Adult_08', 'Female_Adult_01', 'Female_Adult_17', 'Female_Adult_03', 'Female_Party_01']);
 const G_PROF = [   // [profissão, mulher, homem]
   [/m[ée]dic|dentist|veterin|farmac|cientist|pesquisad|qu[ií]mic|bi[óo]log|laborat/i, ['Medical_Female_02'], ['Medical_Male_02']], [/enferm|fisioter|t[ée]cnic[oa] de enf/i, ['Medical_Female_01'], ['Medical_Male_04']],
@@ -3252,13 +3252,13 @@ const G_PROF = [   // [profissão, mulher, homem]
   [/jardineir|agricult|caseir|fazendeir|produtor|lavrador|colhedor|agr[ôo]nom|tratador|cafeicult/i, null, ['Gardener_Male_01', 'Wood_Male_01']],
   [/advogad|juiz|prefeit|vereador|gerente|diretor|empres[áa]ri|contador|banc[áa]ri|corretor|secret[áa]ri|executiv|reitor|banqueir|crupi/i, ['Business_Female_01', 'Business_Female_03'], ['Business_Male_01', 'Business_Male_04', 'Business_Male_06', 'Business_Male_07']],
   [/gar[çc]o|barm|barwom|atendente/i, ['Business_Female_01'], ['Business_Male_06']], [/personal|atleta|jogador|treinador|salva|surf|nadador/i, ['Sports_Female_02'], ['Sports_Male_04']]];
-function gEscolhe(L, pp) {
-  const fem = !!L.fem, id = L.age != null ? L.age : 30, praia = L.shirt != null && L.shirt === L.skin, men = (a) => { let b = null, m = 1e9; for (const n of a) { const u = (GENTE.usos[n] || 0) + Math.random() * 0.9; if (u < m) { m = u; b = n; } } return b; };
+function gEscolhe(L, pp, cel) {
+  const fem = !!L.fem, id = L.age != null ? L.age : 30, praia = L.shirt != null && L.shirt === L.skin, men = (a) => { let b = null, m = 1e9; for (const n of a) { const u = (GENTE.usos[n] || 0) + (GENTE.usos[n + cel] || 0) * 6 + Math.random() * 0.9; if (u < m) { m = u; b = n; } } return b; };
   if (id < 14) return fem ? 'Female_Child_01' : men(['Male_Child_01', 'Male_Child_02']);
   if (praia) return fem ? 'Sports_Female_01' : 'Sports_Male_01';
   const jb = pp && pp.job ? String(pp.job) : ''; if (jb && jb !== 'Cliente' && !(jb.startsWith('Aposent') || jb.startsWith('Estud'))) for (const [re, f, m] of G_PROF) if (re.test(jb)) { const a = fem ? f : m; if (a) return men(a); break; }
   let a = (fem ? GF : GMm).slice(); const esc = L.skin != null && [0xc68642, 0x8d5524].includes(L.skin);
-  if (id >= 55) { const b = a.concat(fem ? [] : ['Business_Male_04', 'Gardener_Male_01']).filter((n) => G_VELHOS.has(n)); if (b.length) a = b; } else { a = a.filter((n) => !(G_VELHOS.has(n) && id < 38)); if (id < 23) a = a.filter((n) => G_JOVENS.has(n)); }
+  if (id >= 55) { const b = a.concat(fem ? [] : ['Business_Male_04', 'Gardener_Male_01']).filter((n) => G_VELHOS.has(n)); if (b.length) a = b; } else { a = a.filter((n) => !(G_VELHOS.has(n) && id < 30)); if (id < 23) a = a.filter((n) => G_JOVENS.has(n)); }
   if (esc) { const b = a.filter((n) => G_MORENOS.has(n)); if (b.length && Math.random() < 0.75) a = b; }
   return men(a);
 }
@@ -3315,12 +3315,17 @@ function gFila() {   // monta primeiro quem está perto
   const F = GENTE.fila; let n = 0;
   if (!gFila.t || performance.now() - gFila.t > 900) { gFila.t = performance.now(); for (const f of F) { f.g.getWorldPosition(_gW); f.d = (_gW.x - player.pos.x) ** 2 + (_gW.z - player.pos.z) ** 2; } F.sort((a, b) => a.d - b.d); }
   while (F.length && GENTE.indo < 6 && n++ < 6) {
-    const f = F.shift(), q = peds.find((p) => p.g === f.g), pp = f.pp || (q && q.pp) || f.g.userData.pp, nome = gEscolhe(f.L, pp); GENTE.usos[nome] = (GENTE.usos[nome] || 0) + 1; GENTE.indo++;
+    const f = F.shift(), q = peds.find((p) => p.g === f.g), pp = f.pp || (q && q.pp) || f.g.userData.pp, cel = q ? '|' + q.bx + '|' + q.bz : '|' + Math.round(f.g.position.x / 30) + '|' + Math.round(f.g.position.z / 30), nome = gEscolhe(f.L, pp, cel); GENTE.usos[nome] = (GENTE.usos[nome] || 0) + 1; GENTE.usos[nome + cel] = (GENTE.usos[nome + cel] || 0) + 1; GENTE.indo++;
     gModelo(nome).then((M) => {
       const id = f.L.age != null ? f.L.age : 30, p = new Pessoa(f.g, M, { tom: 0.94 + Math.random() * 0.10 }), s = id < 14 ? (0.80 + Math.min(1, Math.max(0, (id - 6) / 8)) * 0.24) / f.g.scale.y : 0.965 + Math.random() * 0.05; p.raiz.scale.setScalar(s); f.p = p;
       p.passo(0, 0.016, false, f.g.userData, true); GENTE.pessoas.add(p);
     }).catch((e) => console.warn(nome, e)).finally(() => { GENTE.indo--; });
   }
+}
+function gEsqueleto(L) {
+  const g = new THREE.Group(), osso = (x, y, fy) => { const a = new THREE.Group(), f = new THREE.Group(); a.position.set(x, y, 0); f.position.y = fy; a.add(f); g.add(a); return a; };
+  g.userData = { legL: osso(-0.095, 0.93, -0.44), legR: osso(0.095, 0.93, -0.44), armL: osso(-0.22, 1.45, -0.29), armR: osso(0.22, 1.45, -0.29), hi: [], lo: [], dyn: [], all: [], lod: 0 };
+  buildNpcV2(g, L, {}); return g;
 }
 function buildNpcPX(g, L, o) {
   const u = g.userData, rnd = Math.random, age = L.age != null ? L.age : 30, kid = age < 14, fem = !!L.fem, legs = o.legs, arms = o.arms, antigos = g.children.slice(), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -3381,6 +3386,7 @@ const blobM = new THREE.MeshBasicMaterial({ map: canvasTexture(64, 64, (g) => { 
 const blobG = new THREE.PlaneGeometry(0.85, 0.85).rotateX(-Math.PI / 2);
 function buildPlayer() { const g = buildPlayerCore(); try { const b = new THREE.Mesh(blobG, blobM); b.position.y = 0.02; b.renderOrder = 1; g.add(b); } catch (e) { report(e); } return g; }
 function buildPlayerCore() {
+  if (!LOOK.hero && !LOOK.noV2 && !GENTE.falhou && typeof DecompressionStream !== 'undefined') return gEsqueleto({ ...LOOK });
   const L = { ...LOOK }, R = Math.random, fem = !!L.fem, g = new THREE.Group(), HI = [], LO = [], DYN = [], ALL = [];
   const eyeC = L.hero ? 0x3a2417 : [0x3a2a1c, 0x5a3a1e, 0x2e5a3a, 0x3a5a8a, 0x222222][Math.floor(R() * 5)];
   const hw = 0.95 + R() * 0.1, nz = 0.8 + R() * 0.5, jw = 0.9 + R() * 0.2, ph = R() * 6.28, smileBase = 0.2 + R() * 0.6;
