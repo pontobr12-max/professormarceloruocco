@@ -1494,6 +1494,24 @@ const LM = (() => {
     fence(A, w, 0.9, 0xdcc88a, 1.6, T);
     A.flush(g); return g;
   };
+  // ---------- Cine Mococity: fachada art déco com marquise iluminada, cartazes e bilheteria ----------
+  SPEC.cinema = (w, d) => {
+    const H = 9.4, g = new THREE.Group(), A = new Acc(), C1 = 0xf1dfb8, C2 = 0x8e1b2e, C3 = 0xd9b36a;
+    A.box(w, H, d, C1, 0, H / 2, -d / 2); A.box(w + 0.3, 0.35, d + 0.3, C2, 0, H + 0.17, -d / 2);
+    A.box(5.2, 2.2, 0.8, C2, 0, H + 1.1, -0.2); A.box(3.2, 0.7, 0.8, C3, 0, H + 2.5, -0.2);   // platibanda em degraus
+    for (const x of [-7.6, -6.6, -5.6, 5.6, 6.6, 7.6]) A.box(0.45, H - 3.9, 0.35, C3, x * w / 18, 3.9 + (H - 3.9) / 2, 0.12);
+    A.box(w * 0.86, 0.75, 3.0, C2, 0, 3.65, 1.4); A.box(w * 0.86 + 0.15, 0.12, 3.15, C3, 0, 4.08, 1.4); A.box(w * 0.86 + 0.15, 0.12, 3.15, C3, 0, 3.24, 1.4);   // marquise
+    for (const x of [-1.9, 0, 1.9]) { A.box(1.7, 2.9, 0.1, 0x3a1016, x, 1.45, 0.06); A.box(1.3, 2.3, 0.06, 0x9fc3d6, x, 1.5, 0.12); }
+    for (let i = 0; i < 3; i++) A.box(6.4 - i * 0.3, 0.1, 1.2 - i * 0.35, 0xcfc4ad, 0, 0.05 + i * 0.1, 0.6 - i * 0.17);
+    A.flush(g);
+    const glow = (m) => { m.material.color.setRGB(1.35, 1.35, 1.35); return m; };
+    const mq = glow(signPlane(w * 0.8, 0.62, (c, a, b) => { c.fillStyle = '#fff4d0'; c.fillRect(0, 0, a, b); c.fillStyle = '#7a1022'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${b * 0.62}px sans-serif`; c.fillText('HOJE: O CÃO CAMPEÃO SUMIU · 19h e 21h', a / 2, b / 2, a * 0.95); })); mq.position.set(0, 3.66, 2.93); g.add(mq);
+    const nm = glow(signPlane(8.6, 1.9, (c, a, b) => { c.fillStyle = '#7a1022'; c.fillRect(0, 0, a, b); c.strokeStyle = '#ffd98a'; c.lineWidth = b * 0.05; c.strokeRect(b * 0.07, b * 0.07, a - b * 0.14, b - b * 0.14); c.fillStyle = '#ffe9b0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${b * 0.5}px serif`; c.fillText('CINE MOCOCITY', a / 2, b * 0.53, a * 0.9); })); nm.position.set(0, 6.9, 0.4); g.add(nm);
+    [['#101010', '#ffc426', 'O CÃO', 'CAMPEÃO'], ['#101010', '#ff3b30', 'FOGO NO', 'ARMAZÉM'], ['#101010', '#2fa4ff', 'FUGA NA', 'RODOVIA'], ['#101010', '#ff3f8f', 'A VOZ', 'DA RÁDIO']].forEach(([bg, fg, a1, a2], i) => { const p = signPlane(1.5, 2.2, (c, a, b) => { c.fillStyle = bg; c.fillRect(0, 0, a, b); c.strokeStyle = '#f3ead2'; c.lineWidth = a * 0.05; c.strokeRect(a * 0.03, a * 0.03, a * 0.94, b - a * 0.06); c.fillStyle = fg; c.beginPath(); c.arc(a / 2, b * 0.4, a * 0.27, 0, 7); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `bold ${a * 0.17}px sans-serif`; c.fillText(a1, a / 2, b * 0.76, a * 0.85); c.fillText(a2, a / 2, b * 0.87, a * 0.85); }); p.position.set([-7.3, -5.0, 5.0, 7.3][i] * w / 18, 1.75, 0.07); g.add(p); });
+    const lu = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 48), o = new THREE.Object3D(); lu.material.color.setRGB(2.6, 2.1, 1.1);
+    for (let i = 0; i < 48; i++) { o.position.set((i % 24 - 11.5) * w * 0.86 / 24, i < 24 ? 4.08 : 3.24, 2.99); o.updateMatrix(); lu.setMatrixAt(i, o.matrix); } g.add(lu);
+    return g;
+  };
   // ---------- Prefeitura Municipal (foto 3) ----------
   SPEC.prefeitura = (w, d) => {
     const H = 10.4, g = base(w, d, H, '#eeeade', mk('prefeitura', w, H)), A = new Acc(), W2 = 0xf3f1e8;
@@ -1918,9 +1936,10 @@ const LM = (() => {
 })();
 
 const HALF = 21;
+// O rio ocupa a fileira de quadras z = -30: nenhum prédio pode ficar nela (prefeitura, escola, Etec, banco, biblioteca, consultório, mercadinho, lanchonete e rádio foram para quadras em volta das praças).
 // Marcos reais (posição relativa ao Google Maps, distâncias compactadas)
 SPECIALS['-30,90,-1,0'] = { name: 'Casa de Cultura Rogério Cardoso (1929)', w: 18, h: 9, make: (w, d) => porch(casarao(w, d, 2, '#ece0bd'), w, 5) };
-SPECIALS['-90,90,1,0'] = { name: 'Teatro Municipal (1925)', w: 18, h: 12, make: (w, d) => { const g = casarao(w, d, 2, '#e9e4d4'); const m = box(w * 0.7, 0.5, 2.4, mat(0x8e1b1b)); m.position.set(0, 4.6, 1.2); g.add(m); return g; } };
+SPECIALS['-90,90,1,0'] = { name: 'Teatro Municipal', kind: 'teatro', w: 18, h: 12, make: (w, d) => { const g = casarao(w, d, 2, '#e9e4d4'); const m = box(w * 0.7, 0.5, 2.4, mat(0x8e1b1b)); m.position.set(0, 4.6, 1.2); g.add(m); const sg = signMesh('TEATRO MUNICIPAL · 1925', w * 0.62, '#8e1b1b', 1.2); sg.position.set(0, 5.35, 2.45); g.add(sg); return g; } };
 const HERO_FAM = { sn: 'do Protagonista', adults: [], kids: [], custom: 'Casa do Protagonista' };
 SPECIALS['30,90,0,-1'] = { name: 'Casa do Protagonista', kind: 'casa', fam: HERO_FAM, w: 14, h: 8, make: (w, d) => porch(casarao(w, d, 1, '#e2b865'), w, 3.8) };
 SPECIALS['-90,90,-1,0'] = { name: 'Igreja Matriz São Sebastião', w: 18, h: 37, make: (w, d) => LM.SPEC.matriz(w, d) };
@@ -1937,21 +1956,22 @@ function shop(name, wall, w, d, floors, accent) {
   g.add(sign);
   return g;
 }
-SPECIALS['-90,-30,1,0'] = { name: 'Biblioteca Municipal', w: 16, h: 10, make: (w, d) => shop('Biblioteca Municipal', '#e9e4d4', w, d, 2, '#1d5f4a') };
+SPECIALS['30,90,-1,0'] = { name: 'Biblioteca Municipal', w: 16, h: 10, make: (w, d) => shop('Biblioteca Municipal', '#e9e4d4', w, d, 2, '#1d5f4a') };
 SPECIALS['-90,30,0,-1'] = { name: 'Quitanda do Zé', kind: 'quitanda', w: 12, h: 7, make: (w, d) => shop('Quitanda do Zé', '#b5cfa0', w, d, 1, '#2e7d32') };
-SPECIALS['-30,-30,1,0'] = { name: 'Banco Mococity', kind: 'banco', w: 12, h: 11, make: (w, d) => shop('Banco Mococity', '#e9e4d4', w, d, 2, '#12355b') };
-SPECIALS['30,-30,0,1'] = { name: 'Prefeitura Municipal', kind: 'prefeitura', w: 16, h: 11, make: (w, d) => LM.SPEC.prefeitura(w, d) };
+SPECIALS['-30,90,1,0'] = { name: 'Banco Mococity', kind: 'banco', w: 12, h: 11, make: (w, d) => shop('Banco Mococity', '#e9e4d4', w, d, 2, '#12355b') };
+SPECIALS['-90,30,1,0'] = { name: 'Prefeitura Municipal', kind: 'prefeitura', w: 16, h: 11, make: (w, d) => LM.SPEC.prefeitura(w, d) };
 SPECIALS['-30,90,0,1'] = { name: 'Pensionato Dona Maria', kind: 'pensionato', w: 14, h: 11, make: (w, d) => shop('Pensionato Dona Maria', '#e8b8c0', w, d, 2, '#5a3a22') };
 SPECIALS['-90,30,0,1'] = { name: 'Bar do Tonico', kind: 'bar', w: 12, h: 7, make: (w, d) => shop('Bar do Tonico', '#a9c7d8', w, d, 1, '#b8541a') };
-SPECIALS['30,-30,-1,0'] = { name: 'Escola Barão de Monte Santo', kind: 'escola', w: 14, h: 11, make: (w, d) => LM.SPEC.escola(w, d) };
-SPECIALS['30,-30,0,-1'] = { name: 'Etec Francisco Garcia', kind: 'etec', w: 22, h: 11, make: (w, d) => LM.SPEC.etec(w, d) };
+SPECIALS['90,30,-1,0'] = { name: 'Escola Barão de Monte Santo', kind: 'escola', w: 14, h: 11, make: (w, d) => LM.SPEC.escola(w, d) };
+SPECIALS['90,90,0,-1'] = { name: 'Etec Francisco Garcia', kind: 'etec', w: 22, h: 11, make: (w, d) => LM.SPEC.etec(w, d) };
 SPECIALS['90,30,0,-1'] = { name: 'Farmácia Saúde', kind: 'farmacia', w: 12, h: 7, make: (w, d) => shop('Farmácia Saúde', '#e8f0f0', w, d, 1, '#1e8e5a') };
-SPECIALS['90,-30,0,1'] = { name: 'Mercadinho Bom Preço', kind: 'mercadinho', w: 16, h: 7, make: (w, d) => shop('Mercadinho Bom Preço', '#f2e6c4', w, d, 1, '#c0392b') };
-SPECIALS['30,-30,1,0'] = { name: 'Consultório Médico', kind: 'medico', w: 12, h: 11, make: (w, d) => shop('Consultório Médico', '#dfe9ef', w, d, 2, '#1976a8') };
+SPECIALS['90,30,1,0'] = { name: 'Mercadinho Bom Preço', kind: 'mercadinho', w: 16, h: 7, make: (w, d) => shop('Mercadinho Bom Preço', '#f2e6c4', w, d, 1, '#c0392b') };
+SPECIALS['90,90,-1,0'] = { name: 'Consultório Médico', kind: 'medico', w: 12, h: 11, make: (w, d) => shop('Consultório Médico', '#dfe9ef', w, d, 2, '#1976a8') };
+SPECIALS['-30,90,0,-1'] = { name: 'Cine Mococity', kind: 'cinema', w: 18, h: 11.5, make: (w, d) => LM.SPEC.cinema(w, d) };
 SPECIALS['30,90,1,0'] = { name: 'Delegacia de Polícia', kind: 'delegacia', w: 14, h: 11, make: (w, d) => shop('Delegacia de Polícia', '#c9ced6', w, d, 2, '#14213d') };
-SPECIALS['90,-30,-1,0'] = { name: 'Lanchonete do Beto', kind: 'lanchonete', w: 12, h: 7, make: (w, d) => shop('Lanchonete do Beto', '#f2c98a', w, d, 1, '#e8452c') };
+SPECIALS['30,90,0,1'] = { name: 'Lanchonete do Beto', kind: 'lanchonete', w: 12, h: 7, make: (w, d) => shop('Lanchonete do Beto', '#f2c98a', w, d, 1, '#e8452c') };
 SPECIALS['90,30,0,1'] = { name: 'Agência dos Correios', kind: 'correios', w: 14, h: 7, make: (w, d) => shop('Agência dos Correios', '#f7d54a', w, d, 1, '#0a3d91') };
-SPECIALS['90,-30,0,-1'] = { name: 'Rádio Dulce', kind: 'radio', w: 12, h: 21, make: (w, d) => {
+SPECIALS['90,90,1,0'] = { name: 'Rádio Dulce', kind: 'radio', w: 12, h: 21, make: (w, d) => {
   const g = shop('Rádio Dulce', '#e6e0ee', w, d, 2, '#6a1b9a');
   const mm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 8, 8), mat(0x888888)); mm.position.set(w * 0.3, 16.4, -d / 2); mm.castShadow = true;
   const bl = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); bl.material.color.setRGB(3, 0.2, 0.2); bl.position.set(w * 0.3, 20.6, -d / 2);
@@ -2127,13 +2147,13 @@ variant('r2', 'r4', 'Fogão de Minas', 'COMIDA MINEIRA', -0.12, 0.0);
 variant('p1', 'p3', 'Rock Haus Pub', 'PUB E CHOPERIA', 0.55, 0.0);
 variant('p2', 'p4', 'The Pint House', 'HAPPY HOUR 18H', 0.30, 0.0);
 variant('b2', 'b7', 'Barbearia Vila Nova', 'BARBER CLUB', 0.18, 0.04, 'Corte · Barba');
-/* quadras da Rua Comercial (R. Sete de Setembro, z = -60): lado norte = quadras bz -90 (fachada para +z), lado sul = quadras bz -30 (fachada para -z).
-   Etec (30,-30) e Rádio (90,-30) ficam intactas. As 2 primeiras quadras eram as lojas originais; nas demais, as casas
+/* quadras da Rua Comercial (R. Sete de Setembro, z = -60): lado norte = quadras bz -90 (fachada para +z), segunda rua = quadras bz -150 (fachada para +z, R. Tiradentes); a fileira bz -30 é o leito do rio.
+   As 2 primeiras quadras eram as lojas originais; nas demais, as casas
    são derrubadas (ghost) e as famílias que moravam nelas são realocadas para casas para alugar. */
 const SHOP_IDS = ['b1', 'j1', 'f1', 'e1', 'm1', 'r1', 'k1', 'p1', 'b2', 'q1', 'j2', 'f2', 'p2', 'b3', 'e2', 'm2', 'r2', 'k2', 'j3',
   'b4', 'f3', 'j4', 'm3', 'r3', 'p3', 'k3', 'e3', 'j5', 'b5', 'm4', 'q2', 'f4', 'p4', 'r4', 'k4', 'e4', 'j6', 'b6', 'b7'];
-const COMM_EDGES = [[-30, -90, 1, false], [-30, -30, -1, false], [30, -90, 1, true], [-90, -90, 1, true], [-90, -30, -1, true], [90, -90, 1, true], [-150, -90, 1, true],
-  [-150, -30, -1, true], [150, -90, 1, true], [150, -30, -1, true], [-210, -90, 1, true], [-210, -30, -1, true], [210, -90, 1, true]];
+const COMM_EDGES = [[-30, -90, 1, false], [-30, -150, 1, false], [30, -90, 1, true], [-90, -90, 1, true], [-90, -150, 1, true], [90, -90, 1, true], [-150, -90, 1, true],
+  [-150, -150, 1, true], [150, -90, 1, true], [150, -150, 1, true], [-210, -90, 1, true], [-210, -150, 1, true], [210, -90, 1, true]];
 const std = (color, rough = 0.7, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 const cache = new Map();
 const pm = (c, r = 0.8) => { const k = c + '_' + r; if (!cache.has(k)) cache.set(k, std(c, r)); return cache.get(k); };
@@ -4047,7 +4067,7 @@ function makeRent(h, k) {
 }
 {
   const sch = ENTR.find((e) => e.kind === 'escola') || { x: 0, z: 0 };
-  const okH = HOUSES.filter((h) => !h.ghost);   // casas demolidas para lojas ficam de fora
+  const okH = HOUSES.filter((h) => !h.ghost && !(h.fz > -57 && h.fz < -3));   // nada de casas na fileira do rio (z = -30)   // casas demolidas para lojas ficam de fora
   let hs = okH.filter((h) => h.w >= 6); if (hs.length < CUSTOM.length) hs = okH.slice();
   hs.sort((a, b) => Math.hypot(a.fx - sch.x, a.fz - sch.z) - Math.hypot(b.fx - sch.x, b.fz - sch.z));
   const near = hs.splice(0, CUSTOM.length); hs.push(...okH.filter((h) => !near.includes(h) && !hs.includes(h))); hs.sort(() => rand() - 0.5);
@@ -4121,13 +4141,14 @@ const peds = [], PAL = [0xc0392b, 0x2980b9, 0x27ae60, 0xf39c12, 0x8e44ad, 0xecf0
   }
   Object.assign(LOOK, saved, { fem: false, long: false, glasses: false, bag: false, shorts: false });
 }
+for (const p of peds) if (p.bz === -30) p.bz = rand() < 0.5 ? -90 : 90;   // a fileira z = -30 é o rio: ninguém caminha dentro da água
 /* ---------- MAIS GENTE NAS RUAS (3×): +2× o número de pedestres originais, concentrados no comércio (Rua Comercial) e ao redor das duas praças ----------
    Gerador aleatório próprio (rx): a sequência de números do resto do mapa não muda. Cada um ganha nome, profissão e falas; segue as mesmas rotinas dos demais. */
 {
   const saved = { ...LOOK }, rx = mulberry32(9151), px = (a) => a[Math.floor(rx() * a.length)];
   const COM = [], PRA = [], ALL = [];
-  for (const bx of BLK) for (const bz of BLK) { if (bx === 30 && bz === 30) continue; ALL.push([bx, bz]); if (bz === -90 || bz === -30) COM.push([bx, bz]); }   // COM = quadras da Rua Comercial (norte e sul)
-  for (const bx of [-90, -30, 30, 90]) for (const bz of [-30, 30, 90]) { if (bx === 30 && bz === 30) continue; PRA.push([bx, bz]); }   // PRA = quadras em volta do Largo do Rosário e da Praça do Coreto
+  for (const bx of BLK) for (const bz of BLK) { if ((bx === 30 && bz === 30) || bz === -30) continue; ALL.push([bx, bz]); if (bz === -90 || bz === -150) COM.push([bx, bz]); }   // COM = quadras da Rua Comercial (norte e sul)
+  for (const bx of [-90, -30, 30, 90]) for (const bz of [30, 90]) { if (bx === 30 && bz === 30) continue; PRA.push([bx, bz]); }   // PRA = quadras em volta do Largo do Rosário e da Praça do Coreto
   const EXTRA = peds.length * 2, PAL2 = [0xc0392b, 0x2980b9, 0x27ae60, 0xf39c12, 0x8e44ad, 0xecf0f1, 0x16a085];
   const GOSSIP = ['Adoro passear por aqui, o centro está sempre movimentado.', 'Vim fazer umas compras na Rua Comercial, tem de tudo.', 'A praça fica linda no fim da tarde, né?', 'Cuidado ao atravessar a rua, hoje o movimento está grande!', 'Bom dia! Está gostando da nossa cidade?'];
   if (CID) for (let i = 0; i < EXTRA; i++) {
@@ -4682,7 +4703,7 @@ const G_ITENS = [
 ['Correios',3,'Carta',5],['Correios',3,'Encomenda PAC',25],['Correios',3,'Encomenda Sedex',60],['Banco Mococity',3,'Tarifa da conta (mês)',15],['Rádio Dulce',3,'Anúncio de 15 segundos',80],
 ['Pensionato Dona Maria',4,'Diária',35],['Pensionato Dona Maria',4,'Quarto por mês',600],['Aluguel (imobiliária)',4,'Casa simples, por mês',900],['Aluguel (imobiliária)',4,'Casa boa, por mês',2500],
 ['Imobiliária Mococity',4,'Casa simples, compra',180000],['Imobiliária Mococity',4,'Casa no centro, compra',450000],['Casas Malibu',4,'Casa de praia, compra',1200000],['Casas Malibu',4,'Casa de vidro com piscina, compra',4000000],['Casas Malibu',4,'Temporada de 1 mês',12000],
-['Casa de Cultura',5,'Exposição',20],['Teatro Municipal',5,'Ingresso',30],['Teatro Municipal',5,'Espetáculo especial',60],
+['Casa de Cultura',5,'Exposição',20],['Teatro Municipal',5,'Ingresso',30],['Teatro Municipal',5,'Espetáculo especial',60],['Cine Mococity',5,'Ingresso de cinema',24],['Cine Mococity',5,'Pipoca grande',18],['Cine Mococity',5,'Combo ingresso, pipoca e refrigerante',45],
 ['Praia',5,'Água de coco',8],['Praia',5,'Cadeira',10],['Praia',5,'Guarda-sol (dia)',15],['Praia',5,'Prancha de surfe (dia)',40],
 ['Autódromos',5,'Arquibancada',50],['Autódromos',5,'Camarote',200]];
 const G_SEM_BALCAO = /revenda|imobili|malibu|aluguel|autódromo|casa de cultura|teatro|banco|rádio|pensionato/i;
@@ -4906,7 +4927,7 @@ function mkResident(g, npcs, P, x, z) {
 }
 function buildInterior(kind, name) {
   roleSeen = {};
-  const C = { quitanda: [10, 8, 0xe8dcb8, '#8a5a33'], banco: [10, 8, 0xdfe3e8, '#c9ccd2'], prefeitura: [12, 9, 0xf0ead8, '#b9b2a0'], pensionato: [10, 8, 0xd9c7a0, '#6b4a2b'], bar: [10, 8, 0x6a4430, '#3b2a1e'], igreja: [9, 16, 0xf4f0e6, '#9a948a'], escola: [12, 10, 0xf2ead2, '#a07a4a'], etec: [16, 12, 0xeeeae0, '#b4b0a6'], farmacia: [10, 8, 0xf2f6f6, '#d8dde0'], mercadinho: [12, 9, 0xeeeee6, '#c8c4b8'], medico: [9, 8, 0xe6f0f0, '#cfd8dc'], delegacia: [11, 8, 0xd8dde3, '#9ea4ab'], lanchonete: [9, 7, 0xf6ecd0, '#b34a2a'], correios: [11, 8, 0xf5ecc0, '#d9d2b8'], radio: [11, 8, 0x3a3347, '#3b3347'], casa: [11, 9, 0xf1e6d0, '#8a5a33'], tribunal: [14, 11, 0xe9e2d0, '#6b4a2b'], camara: [16, 12, 0xeee8d8, '#7a6a55'], clinica: [10, 8, 0xf2f6f6, '#d8dde0'], psico: [9, 8, 0xe9dfd0, '#a88a64'], vet: [10, 8, 0xeaf4ee, '#cfd8d0'], produtora: [12, 9, 0x2a2d3a, '#3a3a40'], adv1: [10, 8, 0xe6e0d4, '#5a4632'], adv2: [9, 7, 0xe6e0d4, '#5a4632'], oficina: [14, 10, 0xc9c9c4, '#6a6a6a'], restaurante: [13, 10, 0xf2e3c8, '#8a5a33'], faculdade: [64, 56, 0xf3ecdc, '#c9b48a'], artes: [20, 16, 0xf7f1e6, '#a0703a'], fisica: [20, 16, 0xeef2f7, '#6b7a8a'], biologia: [20, 16, 0xeef6ea, '#7a8a5a'], edfisica: [20, 16, 0xf3efe8, '#c98a4a'], sociologia: [20, 16, 0xf4eef7, '#8a7a9a'], matematica: [20, 16, 0xeef5f2, '#6a8a7a'], historia: [20, 16, 0xf5ecdc, '#9a7a5a'], sucos: [12, 9, 0xfff4e0, '#e0a050'], filosofia: [20, 16, 0xfdf6e3, '#8a7a5a'], portugues: [20, 16, 0xeef7f7, '#4a8a90'], literatura: [20, 16, 0xf8efe2, '#7a3a4a'], cassino: [96, 76, 0x2a1020, '#6e1020'] }[kind];
+  const C = { quitanda: [10, 8, 0xe8dcb8, '#8a5a33'], banco: [10, 8, 0xdfe3e8, '#c9ccd2'], prefeitura: [12, 9, 0xf0ead8, '#b9b2a0'], pensionato: [10, 8, 0xd9c7a0, '#6b4a2b'], bar: [10, 8, 0x6a4430, '#3b2a1e'], cinema: [14, 16, 0x3a1a22, '#4a1a24'], teatro: [14, 16, 0x5a2a20, '#6b3a2a'], igreja: [9, 16, 0xf4f0e6, '#9a948a'], escola: [12, 10, 0xf2ead2, '#a07a4a'], etec: [16, 12, 0xeeeae0, '#b4b0a6'], farmacia: [10, 8, 0xf2f6f6, '#d8dde0'], mercadinho: [12, 9, 0xeeeee6, '#c8c4b8'], medico: [9, 8, 0xe6f0f0, '#cfd8dc'], delegacia: [11, 8, 0xd8dde3, '#9ea4ab'], lanchonete: [9, 7, 0xf6ecd0, '#b34a2a'], correios: [11, 8, 0xf5ecc0, '#d9d2b8'], radio: [11, 8, 0x3a3347, '#3b3347'], casa: [11, 9, 0xf1e6d0, '#8a5a33'], tribunal: [14, 11, 0xe9e2d0, '#6b4a2b'], camara: [16, 12, 0xeee8d8, '#7a6a55'], clinica: [10, 8, 0xf2f6f6, '#d8dde0'], psico: [9, 8, 0xe9dfd0, '#a88a64'], vet: [10, 8, 0xeaf4ee, '#cfd8d0'], produtora: [12, 9, 0x2a2d3a, '#3a3a40'], adv1: [10, 8, 0xe6e0d4, '#5a4632'], adv2: [9, 7, 0xe6e0d4, '#5a4632'], oficina: [14, 10, 0xc9c9c4, '#6a6a6a'], restaurante: [13, 10, 0xf2e3c8, '#8a5a33'], faculdade: [64, 56, 0xf3ecdc, '#c9b48a'], artes: [20, 16, 0xf7f1e6, '#a0703a'], fisica: [20, 16, 0xeef2f7, '#6b7a8a'], biologia: [20, 16, 0xeef6ea, '#7a8a5a'], edfisica: [20, 16, 0xf3efe8, '#c98a4a'], sociologia: [20, 16, 0xf4eef7, '#8a7a9a'], matematica: [20, 16, 0xeef5f2, '#6a8a7a'], historia: [20, 16, 0xf5ecdc, '#9a7a5a'], sucos: [12, 9, 0xfff4e0, '#e0a050'], filosofia: [20, 16, 0xfdf6e3, '#8a7a5a'], portugues: [20, 16, 0xeef7f7, '#4a8a90'], literatura: [20, 16, 0xf8efe2, '#7a3a4a'], cassino: [96, 76, 0x2a1020, '#6e1020'] }[kind];
   const [W, D] = C, g = new THREE.Group(), back = -D / 2; g.position.set(INT.x, 0, INT.z); icol.length = 0;
   const M = (c, r = 0.8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, envMapIntensity: 0.3 });
   const room = new THREE.Mesh(new THREE.BoxGeometry(W, 3.6, D), new THREE.MeshStandardMaterial({ color: C[2], roughness: 0.95, side: THREE.BackSide, envMapIntensity: 0.3 })); room.position.y = 1.8; room.castShadow = room.receiveShadow = true; g.add(room);
@@ -5061,6 +5082,17 @@ function buildInterior(kind, name) {
     prop(0.5, 2, 2.2, 0x6b4a2b, W / 2 - 0.3, 1, -1.5);
     const kc = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71];
     [[3.6, 3.3], [4.4, 2.8], [4.8, 3.6], [3.9, 3.9]].forEach(([x, z], i) => { const k = mkTalker(g, npcs, { skin: [0xe0ac86, 0x8d5524, 0xc68642, 0xf1c27d][i], shirt: kc[i], vest: kc[(i + 1) % 4], pants: 0x2c3e50, hair: 0x2a1c12, hat: null }, x, z, Math.PI * (1.2 + i * 0.3), 'Aluno do fundamental', []); k.scale.setScalar(0.72); });
+  } else if (kind === 'cinema' || kind === 'teatro') {   // sala com poltronas viradas para a tela (cinema) ou para o palco (teatro)
+    const cine = kind === 'cinema', red = cine ? 0x8e1b2e : 0xa3271f;
+    if (cine) {
+      const sc = canvasTexture(1024, 512, (c, w, h) => { c.fillStyle = '#0b0b0b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4f2ea'; for (let k = 0; k < 90; k++) c.fillRect(Math.random() * w, Math.random() * h, 2, 26); c.fillStyle = '#ffc426'; c.beginPath(); c.arc(w * 0.27, h * 0.5, h * 0.3, 0, 7); c.fill(); c.fillStyle = '#0b0b0b'; c.beginPath(); c.arc(w * 0.23, h * 0.44, 14, 0, 7); c.arc(w * 0.31, h * 0.44, 14, 0, 7); c.fill(); c.beginPath(); c.ellipse(w * 0.27, h * 0.56, 30, 20, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = 'bold 74px sans-serif'; c.fillText('O CÃO CAMPEÃO', w * 0.42, h * 0.45, w * 0.54); c.font = 'bold 120px sans-serif'; c.fillText('SUMIU', w * 0.42, h * 0.72); });
+      sc.wrapS = sc.wrapT = THREE.ClampToEdgeWrapping; const t = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.75), new THREE.MeshBasicMaterial({ map: sc })); t.material.color.setRGB(1.3, 1.3, 1.3); t.position.set(0, 1.75, back + 0.12); g.add(t); prop(9.4, 0.12, 0.2, 0x111111, 0, 0.3, back + 0.12, false);
+    } else { prop(9.6, 0.5, 3.0, 0x7a4a2a, 0, 0.25, back + 1.7); for (let k = 0; k < 12; k++) prop(0.8, 3.0, 0.18, k % 2 ? 0x8e1b1b : 0xb02a24, -4.4 + k * 0.8, 2.0, back + 0.25, false); }
+    for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) prop(0.5, 3.4, 0.22, red, sx * (4.9 + k * 0.5), 1.7, back + 0.2, false);
+    for (let r = 0; r < 5; r++) for (const sx of [-1, 1]) { const z = -2.6 + r * 1.55; for (let k = 0; k < 5; k++) { const x = sx * (1.35 + k * 0.92); prop(0.72, 0.42, 0.6, red, x, 0.3, z, false); prop(0.72, 0.75, 0.16, red, x, 0.8, z + 0.3, false); } icol.push({ minX: INT.x + (sx > 0 ? 0.95 : -5.4), maxX: INT.x + (sx > 0 ? 5.4 : -0.95), minZ: INT.z + z - 0.32, maxZ: INT.z + z + 0.4 }); }
+    const car = new THREE.Mesh(new THREE.PlaneGeometry(1.5, D - 4), M(0x6e1420, 1)); car.rotation.x = -Math.PI / 2; car.position.set(0, 0.03, 1.2); g.add(car);
+    prop(2.6, 1.05, 0.7, cine ? 0xb5202e : 0x5a3a22, -5.2, 0.525, D / 2 - 1.5); if (cine) { prop(0.7, 0.9, 0.5, 0xffe08a, -4.5, 1.5, D / 2 - 1.5, false); }
+    mkTalker(g, npcs, { shirt: 0xf3efe6, vest: cine ? 0xb5202e : 0x1b1b22, pants: 0x1b1b22, hat: null }, -5.4, D / 2 - 0.8, Math.PI, cine ? 'Bilheteiro do cinema' : 'Diretor do teatro', cine ? ['Bem-vindo ao Cine Mococity! Hoje tem um filme do Detetive.', 'A pipoca acabou de sair. Desligue o celular, por favor!'] : ['Bem-vindo ao Teatro Municipal, aberto desde 1925!', 'Hoje tem ensaio. Pode sentar onde quiser.']);
   } else if (kind === 'igreja') {
     prop(2.4, 1, 0.8, 0xf4f0e6, 0, 0.5, back + 1.8); who({ shirt: 0x111111, vest: 0x222222, hat: null }, 0, back + 0.9);
     const cv = prop(0.2, 2.2, 0.12, 0xd4af37, 0, 1.9, back + 0.1, false), ch = prop(1.2, 0.2, 0.12, 0xd4af37, 0, 2.3, back + 0.1, false);
@@ -5986,6 +6018,8 @@ const DEF_PRED=[
 {id:'etec',n:'Etec Francisco Garcia',h:'0-4|7-12,0-4|13-22'},
 {id:'igreja',n:'Igreja do Rosário',h:'0-5|7-12,0-5|14-19,6-6|6-12,6-6|18-20'},
 {id:'pensionato',n:'Pensionato Dona Maria',h:'0-6|0-24'},
+{id:'cinema',n:'Cine Mococity',h:'0-6|14-24'},
+{id:'teatro',n:'Teatro Municipal',h:'0-6|9-23'},
 {id:'centro',n:'Centro comercial (lojas da rua)',h:'0-4|8-18,5-5|8-13'}];
 const DEF_EV=[
 {n:'Atendimento ao público (manhã)',d:-1,h1:8,h2:12,l:'prefeitura',t:'*',q:6},
@@ -8900,7 +8934,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
     limpaFuga();
     const def = defDe(c.fuga.veiculo), built = buildCar(def), beam = built.group.userData.beam;
     if (beam) built.group.remove(beam, beam.target); built.group.rotation.order = 'YXZ'; scene.add(built.group);
-    FUG = { def, group: built.group, wheels: built.wheels, axis: 0, line: 0, dir: 1, h: hOf(0, 1), hv: hOf(0, 1), s: -30, vmax: 9 + 3 * c.fuga.velocidade, lo: 0, pos: new THREE.Vector3(), speed: 0, mode: 'cruise', life: 1e9, gx: 1, bx: 0, bz: 0, wait: 0, free: null, pass: 1e9, fug: true };
+    FUG = { def, group: built.group, wheels: built.wheels, axis: 0, line: 0, dir: 1, h: hOf(0, 1), hv: hOf(0, 1), s: 90, vmax: 9 + 3 * c.fuga.velocidade, lo: 0, pos: new THREE.Vector3(), speed: 0, mode: 'cruise', life: 1e9, gx: 1, bx: 0, bz: 0, wait: 0, free: null, pass: 1e9, fug: true };
     trafApply(FUG, 0);
     beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.55, depthWrite: false }));
     scene.add(beacon);
@@ -9162,7 +9196,7 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
 
   // ===== GPS MOCOCITY 2027: abas, busca e ícones =====
   const G_ICK = { bar: '🃏', quitanda: '🥬', banco: '🏦', pensionato: '🛏️', prefeitura: '🏛️', etec: '🏫', medico: '🩺', escola: '🏫', delegacia: '🚓', mercadinho: '🛒', radio: '📻', lanchonete: '🍔', correios: '📮', farmacia: '💊', tribunal: '⚖️', camara: '🏛️', clinica: '🏥', vet: '🐾', psico: '🧠', produtora: '🎬', adv1: '⚖️', adv2: '⚖️', oficina: '🔧', restaurante: '🍽️', igreja: '⛪', suco: '🥤', sucos: '🥤', cassino: '🎰' };
-  const G_ICN = { 'Biblioteca Municipal': '📚', 'Teatro Municipal': '🎭', 'Igreja Matriz São Sebastião': '⛪', 'Casa de Cultura Rogério Cardoso': '🎨', 'Lagoa Azul (cascata)': '💧' };
+  const G_ICN = { 'Biblioteca Municipal': '📚', 'Teatro Municipal': '🎭', 'Cine Mococity': '🎬', 'Igreja Matriz São Sebastião': '⛪', 'Casa de Cultura Rogério Cardoso': '🎨', 'Lagoa Azul (cascata)': '💧' };
   const G_ILHAS = { cafe: ['☕', 'Ilha do Café'], rally: ['🏁', 'Ilha do Rally'], tesouro: ['🌊', 'Ilha da Lagoa'], vulcao: ['🌸', 'Ilha do Vulcão'] };
   const G_COMER = /^(Lanchonete|Restaurante|Cantina|Peixaria|Sucos |Casa de Sucos|Empório|Barraca de Suco|Quitanda|Mercadinho|Bar |Boteco )/, G_PASSEIO = /^(Praça|Largo|Mirante|Lagoa |Autódromo|Fazenda|Avenida|Bosque|Cachoeira|Cânion|Arcos|Gameleira|Termas|Colunas|Lago |Trilha|Rua dos|Aurum|Teatro|Casa de Cultura|Igreja|Centro Comunitário|Biblioteca)/;
   const G_ABAS = [['📍 Perto de mim', () => true], ['🏙️ Cidade', (p) => !p.ilha && p.ic !== '🌉'], ...Object.keys(G_ILHAS).map((k) => [G_ILHAS[k].join(' '), (p) => p.ilha === k || p.name === 'Ponte para a ' + G_ILHAS[k][1]]),
