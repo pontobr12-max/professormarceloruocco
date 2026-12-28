@@ -7,7 +7,7 @@
 <meta name="description" content="Mococity 2027: a cidade e quatro ilhas em cinco jogos ligados por pontes.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%89%3C/text%3E%3C/svg%3E">
 
-<link rel="preload" as="script" href="jogo.js?v=11" crossorigin>
+<link rel="preload" as="script" href="jogo.js?v=13" crossorigin>
 <style>
 :root { --noite: #10243a; --creme: #fff4dc; --telha: #d9532c; --ouro: #ffc64a; }
 * { box-sizing: border-box; }
@@ -19,6 +19,8 @@ iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; backgr
 h1 { margin: 0; font: 900 clamp(42px, 9vw, 92px)/.95 "Arial Black", "Segoe UI Black", system-ui; letter-spacing: -.03em; text-shadow: 0 5px 0 rgba(0,0,0,.28); }
 h1 span { color: var(--ouro); }
 .sub { margin: 14px auto 22px; max-width: 54ch; font-size: 17px; line-height: 1.5; }
+.nova { margin: 0 auto 22px; max-width: 54ch; padding: 12px 18px; border-radius: 12px; background: rgba(16,36,58,.82); border: 2px solid var(--ouro); font-size: 16px; line-height: 1.45; }
+.nova b { color: var(--ouro); }
 .acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 button, .link { font: 700 18px "Segoe UI", system-ui; border: 0; border-radius: 12px; padding: 14px 26px; cursor: pointer; background: var(--telha); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.3); text-decoration: none; }
 button.leve, .link { background: rgba(16,36,58,.82); }
@@ -43,13 +45,14 @@ kbd { font: 700 12px ui-monospace, Consolas, monospace; background: var(--creme)
   <div class="caixa">
     <h1>Mococity <span>2027</span></h1>
     <p class="sub">Explore a cidade a pé ou de carro e cruze as pontes: cada ilha é um jogo próprio, que liga quando você chega e desliga quando você sai.</p>
+    <p class="nova"><b>🕵️ Nova versão: 24 casos de detetive.</b> Estreia a 2ª temporada, <b>A Rede do Relojoeiro</b>: vá à cena do crime, junte as evidências e descubra quem parou os relógios da cidade.</p>
     <div class="acoes">
       <button id="continuar" hidden>Continuar</button>
       <button id="novo">Jogar</button>
       <a class="link" href="../Apostila_MocoCity.pdf" target="_blank" rel="noopener">📘 Apostila do jogo</a>
     </div>
     <p class="graf"><label>Gráficos: <select id="graf"><option value="auto">Automático</option><option value="leve">Leves (computador simples)</option><option value="medio">Médios</option><option value="alto">Altos</option></select></label></p>
-    <p class="teclas"><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular · <kbd>F</kbd> carro · <kbd>E</kbd> falar · <kbd>J</kbd> GPS · <kbd>Z</kbd> mapa · <kbd>K</kbd> rádio · <kbd>M</kbd> som · <kbd>C</kbd> cor do carro</p>
+    <p class="teclas"><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular · <kbd>F</kbd> carro · <kbd>E</kbd> falar · <kbd>J</kbd> GPS · <kbd>Z</kbd> mapa · <kbd>I</kbd> casos · <kbd>K</kbd> rádio · <kbd>M</kbd> som · <kbd>C</kbd> cor do carro</p>
   </div>
 </div>
 <div class="tela fora" id="passa"><div class="caixa"><h2 id="onde">Mococity</h2><p id="aviso">Ligando este jogo…</p><div class="ponte"><i>🚗</i></div></div></div>
