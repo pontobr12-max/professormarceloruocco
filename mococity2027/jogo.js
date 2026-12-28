@@ -16,7 +16,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const M27_ARG = new URLSearchParams(location.search);
 const MUNDO = ['cafe', 'rally', 'tesouro', 'vulcao'].includes(M27_ARG.get('mundo')) ? M27_ARG.get('mundo') : 'mococa';
 const CID = MUNDO === 'mococa';
-const M27_ESTADO = (() => { try { return M27_ARG.get('novo') ? null : JSON.parse(localStorage.getItem('mococity2027')); } catch (_) { return null; } })();
+// Cada jogador tem a sua gaveta (?j=...): lugar, dinheiro, carro, casos e recordes não se misturam.
+const M27_J = (M27_ARG.get('j') || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+const M27_LS = { k: (k) => (M27_J ? 'm27:' + M27_J + ':' + k : k), getItem(k) { return localStorage.getItem(this.k(k)); }, setItem(k, v) { localStorage.setItem(this.k(k), v); }, removeItem(k) { localStorage.removeItem(this.k(k)); } };
+const M27_ESTADO = (() => { try { return M27_ARG.get('novo') ? null : JSON.parse(M27_LS.getItem('mococity2027')); } catch (_) { return null; } })();
 // Fora de Mococity, o que é da cidade é calculado (nomes, endereços), mas não entra na cena.
 let FASE_CIDADE = false;
 class Cena extends THREE.Scene { add(...o) { if (FASE_CIDADE && !CID) return this; return super.add(...o); } }
@@ -4099,7 +4102,7 @@ function runProfile() {
     profEl.textContent = 'MEDIDOR — P fecha; aperte P de novo para medir outra vez\n' + rows.join('\n');
   } catch (e) { report(e); }
 }
-addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.repeat) { const on = profEl.style.display === 'none' || !profEl.textContent.startsWith('MEDIDOR') || e.shiftKey; profEl.style.display = on ? 'block' : 'none'; if (on) runProfile(); } });
+addEventListener('keydown', (e) => { if (e.code === 'KeyP' && e.shiftKey && !e.repeat) { const on = profEl.style.display === 'none' || !profEl.textContent.startsWith('MEDIDOR'); profEl.style.display = on ? 'block' : 'none'; if (on) runProfile(); } });
 faseCidade(true);
 // ---- Portas e entradas: cada família tem uma casa que pode ser visitada ----
 const doorGeo = new THREE.BoxGeometry(1.5, 2.5, 0.14), frameGeo = new THREE.BoxGeometry(1.9, 2.75, 0.1), stepGeo = new THREE.BoxGeometry(2.2, 0.15, 0.6), knobGeo = new THREE.SphereGeometry(0.06, 8, 6);
@@ -5908,6 +5911,7 @@ function toggleCar() {
   if (driving) {
     const c = driving;
     if (Math.abs(c.speed) > EXIT_MAX_SPEED) return;
+    M27.ult = c;   // o último carro fica guardado onde foi deixado
     // sai pela porta esquerda
     const off = c.def.w / 2 + 0.9;
     player.pos.set(c.pos.x + Math.cos(c.heading) * off, 0, c.pos.z - Math.sin(c.heading) * off);
@@ -7182,8 +7186,8 @@ const TC_SEATS = [[TC_X, TC_Z + 1.0, Math.PI], [TC_X - 1.0, TC_Z, Math.PI / 2], 
 const TC_VAL = { 3: 'TRUCO', 6: 'SEIS', 9: 'NOVE', 12: 'DOZE' };
 const tcPick = (a) => a[Math.floor(Math.random() * a.length)];
 // ---------- histórico (localStorage com try/catch) ----------
-function tcHistGet() { try { const h = JSON.parse(localStorage.getItem('mococa_truco_hist') || '{}'); return { w: h.w | 0, l: h.l | 0 }; } catch (_) { return { w: 0, l: 0 }; } }
-function tcHistAdd(win) { const h = tcHistGet(); if (win) h.w++; else h.l++; try { localStorage.setItem('mococa_truco_hist', JSON.stringify(h)); } catch (_) {} return h; }
+function tcHistGet() { try { const h = JSON.parse(M27_LS.getItem('mococa_truco_hist') || '{}'); return { w: h.w | 0, l: h.l | 0 }; } catch (_) { return { w: 0, l: 0 }; } }
+function tcHistAdd(win) { const h = tcHistGet(); if (win) h.w++; else h.l++; try { M27_LS.setItem('mococa_truco_hist', JSON.stringify(h)); } catch (_) {} return h; }
 // ---------- sons (reaproveita o AudioContext do jogo; silencioso se ainda não existir) ----------
 const tcFx = {
   card() { if (typeof burst === 'function') { burst({ dur: 0.06, f: 1800, q: 0.8, vol: 0.22 }); tone({ f: 150, f2: 90, dur: 0.06, vol: 0.13, type: 'triangle' }); } },
@@ -7714,8 +7718,8 @@ const BZ_X = -3.0, BZ_Z = 1.6;                                                  
 const BZ_SEATS = [[BZ_X, BZ_Z + 1.0, Math.PI], [BZ_X - 1.0, BZ_Z, Math.PI / 2], [BZ_X, BZ_Z - 1.0, 0], [BZ_X + 1.0, BZ_Z, -Math.PI / 2]];
 const BZ_RANK = ['★', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const BZ_SUITN = { C: 0, H: 1, S: 2, D: 3, X: 4 };
-function bzHistGet() { try { const h = JSON.parse(localStorage.getItem('mococa_buraco_hist') || '{}'); return { w: h.w | 0, l: h.l | 0 }; } catch (_) { return { w: 0, l: 0 }; } }
-function bzHistAdd(win) { const h = bzHistGet(); if (win) h.w++; else h.l++; try { localStorage.setItem('mococa_buraco_hist', JSON.stringify(h)); } catch (_) {} return h; }
+function bzHistGet() { try { const h = JSON.parse(M27_LS.getItem('mococa_buraco_hist') || '{}'); return { w: h.w | 0, l: h.l | 0 }; } catch (_) { return { w: 0, l: 0 }; } }
+function bzHistAdd(win) { const h = bzHistGet(); if (win) h.w++; else h.l++; try { M27_LS.setItem('mococa_buraco_hist', JSON.stringify(h)); } catch (_) {} return h; }
 // ---------- cartas ----------
 function bzCard(c, cls = '', extra = '') {
   if (c.r === 0) return `<div class="tc joker ${cls}" data-id="${c.id}" ${extra}><div class="a"><span>C</span></div><div class="c">★</div></div>`;
@@ -7986,8 +7990,8 @@ const PK_LV = [[10, 20], [15, 30], [25, 50], [50, 100], [75, 150], [100, 200], [
 const PK_AI = [null, { agg: 0.9, tight: 0.04 }, { agg: 1.1, tight: 0 }, { agg: 1.3, tight: -0.02 }];
 const PK_HN = ['Carta alta', 'Par', 'Dois pares', 'Trinca', 'Sequência', 'Flush', 'Full house', 'Quadra', 'Straight flush'];
 const PK_FD = []; for (const s of 'SHDC') ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].forEach((r, k) => PK_FD.push({ r, s, v: k === 0 ? 14 : k + 1 }));
-function pkHistGet() { try { const h = JSON.parse(localStorage.getItem('mococa_poker_hist') || '{}'); return { w: h.w | 0, l: h.l | 0 }; } catch (_) { return { w: 0, l: 0 }; } }
-function pkHistAdd(win) { const h = pkHistGet(); if (win) h.w++; else h.l++; try { localStorage.setItem('mococa_poker_hist', JSON.stringify(h)); } catch (_) {} return h; }
+function pkHistGet() { try { const h = JSON.parse(M27_LS.getItem('mococa_poker_hist') || '{}'); return { w: h.w | 0, l: h.l | 0 }; } catch (_) { return { w: 0, l: 0 }; } }
+function pkHistAdd(win) { const h = pkHistGet(); if (win) h.w++; else h.l++; try { M27_LS.setItem('mococa_poker_hist', JSON.stringify(h)); } catch (_) {} return h; }
 // ---------- avaliação de mãos ----------
 function pkScore5(c) {
   const vs = c.map((x) => x.v).sort((a, b) => b - a), cnt = {}; vs.forEach((v) => (cnt[v] = (cnt[v] || 0) + 1));
@@ -8838,9 +8842,9 @@ for (const A of F1ADS) roadSeg(A.ox + F1_GATE.x, RING_A + RING_LW(A.ox + F1_GATE
   const CENAS = {"13": {"x": -67.3, "z": 90, "p": [[-66.2, 94.1], [-67.3, 85.8], [-67.3, 98.8]]}, "14": {"x": -30, "z": 67.3, "p": [[-25.8, 67.3], [-34.1, 66.2], [-38.8, 67.3]]}, "15": {"x": 30, "z": 112.7, "p": [[34.1, 113.8], [25.8, 112.7], [38.8, 112.7]]}, "16": {"x": -52.7, "z": 90, "p": [[-52.7, 93.5], [-53.6, 86.6], [-52.7, 82]]}, "17": {"x": 90, "z": 52.7, "p": [[94.2, 52.7], [85.9, 53.8], [81.2, 52.7]]}, "18": {"x": -0.0, "z": 1193.0, "p": [[3.5, 1193.0], [-0.0, 1196.5], [-3.5, 1193.0]], "m": "cafe"}, "19": {"x": 1729.6, "z": -48, "p": [[1730.5, -44.6], [1730.5, -51.4], [1733.8, -48]], "m": "rally"}, "20": {"x": -1668.3, "z": 152, "p": [[-1669.2, 155.4], [-1669.2, 148.6], [-1672.5, 152]], "m": "tesouro"}, "21": {"x": 90, "z": 67.3, "p": [[94.2, 67.3], [85.9, 66.2], [81.2, 67.3]]}, "22": {"x": -0.0, "z": -1934.6, "p": [[8.7, -1934.6], [-0.0, -1925.8], [-8.8, -1934.6]], "m": "vulcao"}, "23": {"x": -7.3, "z": 90, "p": [[-7.3, 101.8], [-7.3, 78.2], [6.0, 90]]}, "24": {"x": -112.7, "z": 90, "p": [[-112.7, 93.5], [-113.6, 86.6], [-112.7, 82]]}};
   const R = CJ.regras, CASOS = CJ.casos, PER = R.perseguicao;
   const LSK = 'mc_casos_v1';
-  const load = () => { try { return JSON.parse(localStorage.getItem(LSK)) || null; } catch (e) { return null; } };
+  const load = () => { try { return JSON.parse(M27_LS.getItem(LSK)) || null; } catch (e) { return null; } };
   const ST = Object.assign({ feitos: [], fama: 0, ativo: null }, load() || {});
-  const save = () => { try { localStorage.setItem(LSK, JSON.stringify(ST)); } catch (e) { /* sem armazenamento */ } };
+  const save = () => { try { M27_LS.setItem(LSK, JSON.stringify(ST)); if (M27.logo) M27.logo(); } catch (e) { /* sem armazenamento */ } };
   const INT = { perguntar: '❓ Perguntar', acolher: '🤝 Acolher', pressionar: '😤 Pressionar', confrontar: '⚡ Confrontar', negociar: '💰 Negociar' };
   const INTS = R.intencoes;
   const CL = { otima: 'Ótima', duvida: 'Dúvida', irrelevante: 'Irrelevante' };
@@ -9462,7 +9466,7 @@ const npc = (x, z, name, job, lines, vest, ry = 0) => {
   peds.push({ pp: { name, sex: fem ? 'f' : 'm', age: 40, job, lines }, g, fixed: true, home: yaw, bx: wx, bz: wz, R: 22, t: 0, dir: 1, sp: 1, ph: 0 });
 };
 const act = (x, z, r, label, fn) => { const [wx, wz] = wp(x, z); ACTS.push({ x: wx, z: wz, r, label, fn }); };
-let CASH = 22500; CASH_GET = () => CASH; CASH_SET = (v) => { CASH = Math.round(v); cashEl.textContent = 'R$ ' + CASH; }; const cashEl = document.getElementById('cash') || {};
+let CASH = 22500; CASH_GET = () => CASH; CASH_SET = (v) => { CASH = Math.round(v); cashEl.textContent = 'R$ ' + CASH; if (M27.logo) M27.logo(); }; const cashEl = document.getElementById('cash') || {};
 const cashAdd = (n) => { if (CASH + n < 0) { toast('💸 Saldo insuficiente'); return false; } CASH += n; cashEl.textContent = 'R$ ' + CASH; return true; };
 const WOOD = 0xd9b382, WOOD2 = 0xc9a06a, CON = 0xe2ded4, STN = 0x948d80, G1 = 0x5f9c4a, G2 = 0x4e8a3e;
 const glass = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); if (P.ry) g.rotateY(P.ry); g.translate(OX + P.x, 0, OZ + P.z); g.deleteAttribute('uv'); GL.push(g); };
@@ -12749,7 +12753,7 @@ function montarIlha(I) {
   const SPAWN = { x: PT.ux * (PT.ri - 34), z: PT.uz * (PT.ri - 34), f: Math.atan2(-PT.ux, -PT.uz) };
   const rand = mulberry32(ILHA_ID.length * 7919 + 17);
   const fmtT = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
-  const LS = { get(k, d) { try { const v = localStorage.getItem('mococity_' + ILHA_ID + '_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('mococity_' + ILHA_ID + '_' + k, JSON.stringify(v)); } catch (_) {} } };
+  const LS = { get(k, d) { try { const v = M27_LS.getItem('mococity_' + ILHA_ID + '_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { M27_LS.setItem('mococity_' + ILHA_ID + '_' + k, JSON.stringify(v)); } catch (_) {} } };
   const scene = new THREE.Group(); scene.position.set(OFX, OFY, OFZ); scene.visible = false; ILHA_ROOT.add(scene);
   const matC = {}; const mat = (c, o) => (matC[c + JSON.stringify(o || {})] ||= new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9 }, o || {})));
   function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.anisotropy = 4; return t; }
@@ -13860,24 +13864,25 @@ window.ILHA_PULO = () => 7;
 
 const m27Nome = (id) => (id === 'mococa' ? 'Mococity' : ilhaPorId(id).nome);
 function m27Guardar(para) {
-  if (!M27.pronto) return;
+  if (!M27.pronto) return false;
   try {
     const c = driving, p = c ? c.pos : inside && saved ? (saved.pos || saved) : player.pos;
     const e = {
       v: 1, mundo: para || MUNDO, din: CASH_GET(), t: gameMs(), x: p.x, y: p.y || 0, z: p.z, f: player.facing,
       yaw: cam.yaw, pitch: cam.pitch, radio: carRadio, gps: window.M27_GPS ? window.M27_GPS() : null, quando: Date.now(),
+      ult: !c && !para && M27.ult && !M27.ult.ai && !M27.ult.f1 ? { def: M27.ult.def, cor: M27.ult.group.userData.paint ? M27.ult.group.userData.paint.color.getHex() : M27.ult.def.color, h: M27.ult.heading, x: M27.ult.pos.x, y: M27.ult.pos.y, z: M27.ult.pos.z } : null,
       carro: c ? { def: c.def, cor: c.group.userData.paint ? c.group.userData.paint.color.getHex() : c.def.color, h: c.heading, vel: c.speed } : null,
     };
-    if (!Number.isFinite(e.x) || !Number.isFinite(e.z)) return;
-    localStorage.setItem('mococity2027', JSON.stringify(e));
-  } catch (e) { report(e); }
+    if (!Number.isFinite(e.x) || !Number.isFinite(e.z)) return false;
+    M27_LS.setItem('mococity2027', JSON.stringify(e)); return true;
+  } catch (e) { console.error(e); return false; }
 }
 function m27Ir(para) {
   if (M27.saindo) return; M27.saindo = true;
   m27Guardar(para);
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (parent !== window) parent.postMessage({ mc27: 'ir', para, nome: m27Nome(para) }, location.origin);
-  else location.search = '?mundo=' + para;
+  else location.search = '?mundo=' + para + (M27_J ? '&j=' + M27_J : '');
 }
 // Passou do meio da ponte: troca de jogo.
 function m27Ponte() {
@@ -13903,8 +13908,45 @@ function m27Carro(d) {
   if (c.group.userData.paint) c.group.userData.paint.color.setHex(d.cor);
   return c;
 }
+// ----- salvar: sozinho a cada 10 s, quando o dinheiro ou um caso muda, ao sair da página, e na tecla P -----
+function m27Salvar() {
+  const chip = document.createElement('div'); chip.id = 'm27chip'; chip.setAttribute('role', 'status');
+  chip.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:rgba(16,36,58,.88);color:#fff4dc;font:700 14px "Segoe UI",system-ui,sans-serif;padding:7px 14px;border-radius:9px;opacity:0;transition:opacity .35s;pointer-events:none';
+  document.body.appendChild(chip);
+  let some = 0, visto = -1e9, espera = 0;
+  const guarda = (mostra) => {
+    if (M27.saindo) return false; const ok = m27Guardar(), t = Date.now();
+    if (mostra || !ok || t - visto > 120000) { visto = t; chip.textContent = ok ? '💾 Jogo salvo' : '⚠️ Este navegador não deixou salvar o jogo'; chip.style.opacity = 1; clearTimeout(some); some = setTimeout(() => { chip.style.opacity = 0; }, ok ? 1800 : 6000); }
+    return ok;
+  };
+  M27.logo = () => { clearTimeout(espera); espera = setTimeout(() => guarda(false), 400); };
+  setInterval(() => guarda(false), 10000);
+  addEventListener('pagehide', () => { if (!M27.saindo) m27Guardar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !M27.saindo) m27Guardar(); });
+  const ov = document.createElement('div'); ov.id = 'm27pausa'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Jogo salvo');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(8,18,30,.66);font-family:"Segoe UI",system-ui,sans-serif;color:#fff4dc;text-align:center';
+  const bt = 'font:700 18px Segoe UI,system-ui;border:0;border-radius:12px;padding:14px 24px;margin:6px;cursor:pointer;color:#fff;background:';
+  ov.innerHTML = '<div style="background:#10243a;border-radius:16px;padding:28px 30px;width:min(460px,88vw)"><h2 id="m27pt" style="margin:0 0 8px;font-size:28px"></h2><p id="m27pp" style="margin:0 0 18px;font-size:16px;line-height:1.5"></p><button id="m27cont" style="' + bt + '#d9532c">Continuar jogando</button><button id="m27menu" style="' + bt + '#2c5d86">Sair para o menu</button></div>';
+  document.body.appendChild(ov); const q = (i) => ov.querySelector('#' + i);
+  const fecha = () => { ov.style.display = 'none'; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} };
+  const abre = () => {
+    const ok = guarda(false); for (const k in keys) keys[k] = false; try { document.exitPointerLock(); } catch (_) {}
+    q('m27pt').textContent = ok ? '💾 Jogo salvo' : '⚠️ Não deu para salvar';
+    q('m27pp').textContent = ok ? 'Pode fechar: da próxima vez você volta deste ponto, com seu dinheiro, seu carro e seus casos.' + (inside ? ' Você está dentro de um prédio: vai voltar na porta dele.' : '') : 'Este navegador bloqueou o armazenamento. Abra o jogo fora da janela anônima.';
+    ov.style.display = 'grid'; q('m27cont').focus();
+  };
+  q('m27cont').onclick = fecha;
+  q('m27menu').onclick = () => { guarda(false); M27.saindo = true; if (window.speechSynthesis) speechSynthesis.cancel(); if (parent !== window) parent.postMessage({ mc27: 'menu' }, location.origin); else location.href = './'; };
+  ['mousedown', 'click', 'wheel'].forEach((t) => ov.addEventListener(t, (e) => e.stopPropagation()));
+  addEventListener('keydown', (e) => {
+    if (ov.style.display !== 'none') { if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); fecha(); } if (e.code !== 'Tab' && e.code !== 'Enter' && e.code !== 'Space') e.stopImmediatePropagation(); return; }
+    if (e.code !== 'KeyP' || e.repeat || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+    if (TR.on || BZ.on || PK.on || CT_ON || F1UI.modal) { guarda(true); return; }   // no meio de uma partida: só salva e avisa
+    abre();
+  }, true);
+}
 function m27Iniciar() {
-  const e = M27_ESTADO && M27_ESTADO.mundo === MUNDO ? M27_ESTADO : null;
+  const e = M27_ESTADO && M27_ESTADO.mundo === MUNDO && Number.isFinite(M27_ESTADO.x) && Number.isFinite(M27_ESTADO.z) ? M27_ESTADO : null;
   try {
     if (M27_ESTADO && Number.isFinite(M27_ESTADO.din)) CASH_SET(M27_ESTADO.din);
     if (M27_ESTADO && Number.isFinite(M27_ESTADO.t)) { gBase = M27_ESTADO.t; gT0 = performance.now(); gHourIdx = -1; envDirty = true; gLastBake = gBase / GH % 24; }
@@ -13913,8 +13955,9 @@ function m27Iniciar() {
       player.pos.set(e.x, e.y, e.z); player.facing = e.f || 0; cam.yaw = e.yaw ?? cam.yaw; cam.pitch = e.pitch ?? cam.pitch;
       if (e.carro) {
         const c = m27Carro(e.carro); c.pos.set(e.x, e.y, e.z); c.heading = e.carro.h; c.speed = e.carro.vel || 0;
-        c.group.position.copy(c.pos); c.group.rotation.y = c.heading; driving = c; playerGroup.visible = false; wasDriving = true;
+        c.group.position.copy(c.pos); c.group.rotation.y = c.heading; driving = c; playerGroup.visible = false; wasDriving = true; M27.ult = c;
       } else { playerGroup.position.copy(player.pos); playerGroup.rotation.y = player.facing; }
+      if (!e.carro && e.ult && Number.isFinite(e.ult.x)) { const c = m27Carro(e.ult); c.pos.set(e.ult.x, e.ult.y || 0, e.ult.z); c.heading = e.ult.h || 0; c.speed = 0; c.group.position.copy(c.pos); c.group.rotation.y = c.heading; M27.ult = c; }
       if (e.gps && window.M27_GPS_IR) setTimeout(() => window.M27_GPS_IR(e.gps), 1200);
     } else if (!CID) {   // aberto direto numa ilha: começa na chegada da ponte
       const ctx = ILHA_CTX[0]; if (ctx) { player.pos.set(ctx.I.cx + ctx.SPAWN.x, ctx.Hp(ctx.SPAWN.x, ctx.SPAWN.z) + ILHA_SEA_MAIN, ctx.I.cz + ctx.SPAWN.z); player.facing = ctx.SPAWN.f; cam.yaw = ctx.SPAWN.f + Math.PI; playerGroup.position.copy(player.pos); }
@@ -13922,8 +13965,7 @@ function m27Iniciar() {
     if (!CID) toast('🏝️ ' + m27Nome(MUNDO));
   } catch (err) { report(err); }
   m27Bares(); m27Junta(); m27Sombras(); M27.pronto = true;
-  setInterval(() => m27Guardar(), 15000);
-  addEventListener('pagehide', () => { if (!M27.saindo) m27Guardar(); });
+  m27Salvar();
   if (parent !== window) { startEl.style.display = 'none'; window.focus(); }
   let n = 0; (function espera() { if (++n < 4) return requestAnimationFrame(espera); if (parent !== window) parent.postMessage({ mc27: 'pronto', mundo: MUNDO }, location.origin); })();
 }

@@ -142,8 +142,9 @@ a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
           <h3>Mococity 2027</h3>
           <p>Jogo de mundo aberto criado pelo professor Marcelo: explore a cidade e quatro ilhas, a pé ou de carro. Cada ilha é um jogo próprio, que liga quando você cruza a ponte.</p>
           <span class="aviso-pc">💻 Jogo para NOTEBOOK e COMPUTADOR<small>📵 Não roda no celular nem no tablet</small></span>
-          <span class="tag on">JOGAR</span>
+          <span class="tag on" id="m27tag">JOGAR</span>
         </a>
+        <script>try{(function(){var l=JSON.parse(localStorage.getItem('m27_jogadores')||'[]'),u=localStorage.getItem('m27_ultimo'),p=l.filter(function(j){return j.id===u})[0];if(p&&localStorage.getItem('m27:'+u+':mococity2027'))document.getElementById('m27tag').textContent='CONTINUAR: '+String(p.nome).toUpperCase()})()}catch(e){}</script>
         <a class="apostila-btn" href="Apostila_MocoCity.pdf" target="_blank" rel="noopener">📘 APOSTILA DO JOGO (PDF)<small>Botões, GPS, ilhas, faculdade, regras dos jogos e dicas</small></a>
       </div>
       <a class="card" href="gibis.html">
