@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mococity 2027</title>
+<meta name="description" content="Mococity 2027: a cidade e quatro ilhas em cinco jogos ligados por pontes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%89%3C/text%3E%3C/svg%3E">
+
+<link rel="preload" as="script" href="jogo.js?v=1" crossorigin>
+<style>
+:root { --noite: #10243a; --creme: #fff4dc; --telha: #d9532c; --ouro: #ffc64a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--noite); color: var(--creme); font-family: "Segoe UI", system-ui, sans-serif; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--noite); }
+.tela { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; overflow: auto; background: linear-gradient(#10243a 0%, #23527a 52%, #f0a05a 100%); transition: opacity .45s; }
+.tela.fora { opacity: 0; pointer-events: none; }
+.caixa { width: min(720px, 100%); text-align: center; }
+h1 { margin: 0; font: 900 clamp(42px, 9vw, 92px)/.95 "Arial Black", "Segoe UI Black", system-ui; letter-spacing: -.03em; text-shadow: 0 5px 0 rgba(0,0,0,.28); }
+h1 span { color: var(--ouro); }
+.sub { margin: 14px auto 22px; max-width: 54ch; font-size: 17px; line-height: 1.5; }
+.nova { margin: 0 auto 22px; max-width: 54ch; padding: 12px 18px; border-radius: 12px; background: rgba(16,36,58,.82); border: 2px solid var(--ouro); font-size: 16px; line-height: 1.45; }
+.nova b { color: var(--ouro); }
+.acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+button, .link { font: 700 18px "Segoe UI", system-ui; border: 0; border-radius: 12px; padding: 14px 26px; cursor: pointer; background: var(--telha); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.3); text-decoration: none; }
+button.leve, .link { background: rgba(16,36,58,.82); }
+button:hover, .link:hover { filter: brightness(1.12); }
+button:focus-visible, .link:focus-visible, select:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
+.graf { margin: 20px 0 0; font-size: 15px; }
+select { font: 600 15px "Segoe UI", system-ui; padding: 8px 12px; border-radius: 9px; border: 0; background: var(--creme); color: var(--noite); }
+.teclas { margin: 20px auto 0; max-width: 60ch; font-size: 14px; line-height: 1.75; }
+kbd { font: 700 12px ui-monospace, Consolas, monospace; background: var(--creme); color: var(--noite); border-radius: 5px; padding: 2px 7px; }
+#passa { background: var(--noite); z-index: 6; }
+#passa h2 { margin: 0 0 8px; font: 900 clamp(30px, 6vw, 58px)/1.05 "Arial Black", "Segoe UI Black", system-ui; }
+#passa p { margin: 0; font-size: 17px; opacity: .85; }
+.ponte { height: 74px; margin: 30px auto 0; width: min(420px, 80vw); position: relative; border-bottom: 7px solid var(--creme); overflow: hidden; }
+.ponte::before { content: ""; position: absolute; inset: 24px 0 0; background: repeating-linear-gradient(90deg, var(--creme) 0 3px, transparent 3px 34px); opacity: .4; }
+.ponte i { position: absolute; bottom: 0; left: -60px; font: 34px/1 system-ui; font-style: normal; transform: scaleX(-1); animation: anda 2.6s linear infinite; }
+@keyframes anda { to { left: 105%; } }
+.jogs { list-style: none; margin: 0 auto 14px; padding: 0; width: min(600px, 100%); max-height: 38vh; overflow: auto; }
+.jogs li { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: rgba(16,36,58,.86); text-align: left; }
+.jogs .q { flex: 1; min-width: 0; } .jogs .q b { display: block; font-size: 18px; overflow-wrap: anywhere; } .jogs .q small { font-size: 14px; opacity: .88; line-height: 1.4; display: block; }
+.jogs button { font-size: 16px; padding: 11px 16px; } .jogs .mais { background: #2c5d86; padding: 11px 14px; }
+.guarda { margin: 14px auto 0; max-width: 58ch; font-size: 14px; line-height: 1.5; }
+.guarda.ruim { background: #7a1022; padding: 10px 14px; border-radius: 10px; font-size: 16px; }
+dialog { border: 0; border-radius: 16px; padding: 24px; width: min(480px, 92vw); background: var(--noite); color: var(--creme); } dialog::backdrop { background: rgba(6,14,24,.7); }
+dialog h2 { margin: 0 0 8px; font-size: 24px; overflow-wrap: anywhere; } dialog p { margin: 0 0 14px; line-height: 1.5; font-size: 15px; }
+dialog button { display: block; width: 100%; margin: 8px 0 0; font-size: 16px; padding: 12px; } dialog button.sec { background: #2c5d86; } dialog button.perigo { background: #7a1022; }
+dialog input, dialog textarea { width: 100%; font: 16px "Segoe UI", system-ui; padding: 11px; border: 0; border-radius: 9px; background: var(--creme); color: var(--noite); } dialog textarea { height: 90px; font: 12px ui-monospace, Consolas, monospace; }
+dialog input:focus-visible, dialog textarea:focus-visible { outline: 3px solid var(--ouro); } .erro { color: var(--ouro); min-height: 1.4em; margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { .ponte i { animation: none; left: 45%; } .tela { transition: none; } }
+</style>
+</head>
+<body>
+<div class="tela" id="menu">
+  <div class="caixa">
+    <h1>Mococity <span>2027</span></h1>
+    <p class="sub">Explore a cidade a pé ou de carro e cruze as pontes: cada ilha é um jogo próprio, que liga quando você chega e desliga quando você sai.</p>
+    <p class="nova"><b>🏎️ Versão nova: carros, GT3 e Fórmula 1 remodelados.</b> E agora dá para subir a escadaria da igreja e o coreto.</p>
+    <ul class="jogs" id="jogs" aria-label="Jogos salvos" hidden></ul>
+    <div class="acoes">
+      <button id="novo">Jogar</button>
+      <button id="trazer" class="leve">Trazer jogo salvo</button>
+      <a class="link" href="../Apostila_MocoCity.pdf" target="_blank" rel="noopener">📘 Apostila do jogo</a>
+    </div>
+    <p class="graf"><label>Gráficos: <select id="graf"><option value="auto">Automático</option><option value="leve">Leves (computador simples)</option><option value="medio">Médios</option><option value="alto">Altos</option></select></label></p>
+    <p class="teclas"><kbd>W A S D</kbd> mover · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular · <kbd>F</kbd> carro · <kbd>E</kbd> falar · <kbd>J</kbd> GPS · <kbd>Z</kbd> mapa · <kbd>I</kbd> casos · <kbd>K</kbd> rádio · <kbd>M</kbd> som · <kbd>C</kbd> cor do carro · <kbd>P</kbd> salvar e sair</p>
+    <p class="guarda" id="guarda">💾 O jogo salva sozinho, neste computador e neste navegador. Para continuar em outro, abra <b>Opções</b> no seu jogo e leve o código.</p>
+  </div>
+</div>
+<div class="tela fora" id="passa"><div class="caixa"><h2 id="onde">Mococity</h2><p id="aviso">Ligando este jogo…</p><div class="ponte"><i>🚗</i></div></div></div>
+<dialog id="dNome"><form method="dialog"><h2>Quem vai jogar?</h2><p>O nome serve só para achar o seu jogo depois. Pode ser apelido.</p><input id="nome" maxlength="24" autocomplete="off" aria-label="Seu nome ou apelido" placeholder="Seu nome ou apelido"><p class="erro" id="nomeErro" role="alert"></p><button id="nomeOk" type="submit">Começar</button><button class="sec" type="button" data-fecha>Cancelar</button></form></dialog>
+<dialog id="dOp"><h2 id="opNome"></h2><p id="opAviso" role="status"></p><button class="sec" id="opArq">Baixar o jogo salvo (arquivo)</button><button class="sec" id="opCod">Copiar o código do jogo</button><button class="sec" id="opCasa">Voltar para casa (guarda dinheiro e casos)</button><button class="sec" id="opRen">Trocar o nome</button><button class="perigo" id="opDel">Apagar este jogo</button><button data-fecha>Fechar</button></dialog>
+<dialog id="dTraz"><h2>Trazer jogo salvo</h2><p>Escolha o arquivo que você baixou no outro computador, ou cole o código.</p><input type="file" id="trazArq" accept=".mococity,.txt" aria-label="Arquivo do jogo salvo"><p></p><textarea id="trazCod" aria-label="Código do jogo" placeholder="Cole o código aqui"></textarea><p class="erro" id="trazErro" role="alert"></p><button id="trazOk">Trazer</button><button class="sec" data-fecha>Cancelar</button></dialog>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, quadro = null, vigia = 0, atual = null, sel = null, cenc = null;
+  var NOMES = { mococa: 'Mococity', cafe: 'Ilha do Café', rally: 'Ilha do Rally', tesouro: 'Ilha da Lagoa', vulcao: 'Ilha do Vulcão' };
+  // Tudo que o jogo guarda de um jogador. O código de transporte só aceita estas chaves.
+  var CHAVES = ['mococity2027', 'mc_casos_v1', 'mococa_truco_hist', 'mococa_buraco_hist', 'mococa_poker_hist', 'mococity_cafe_recorde', 'mococity_rally_recorde', 'mococity_tesouro_recorde', 'mococity_vulcao_recorde'];
+  function le(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function poe(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+  function tira(k) { try { localStorage.removeItem(k); } catch (_) {} }
+  function jsn(t) { try { return JSON.parse(t); } catch (_) { return null; } }
+  function lista() { var l = jsn(le('m27n_jogadores')); return Array.isArray(l) ? l.filter(function (j) { return j && /^[a-z0-9]{1,16}$/i.test(j.id); }) : []; }
+  function poeLista(l) { return poe('m27n_jogadores', JSON.stringify(l)); }
+  function novoId() { return 'j' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+  function gav(id, k) { return 'm27n:' + id + ':' + k; }
+  function graf(v) { if (v) poe('mococity2027_graf', v); return le('mococity2027_graf') || 'auto'; }
+  // Quem já jogava antes dos nomes continua de onde estava.
+  if (le('m27n_jogadores') === null && (le('mococity2027') || le('mc_casos_v1'))) {
+    var id0 = novoId(); CHAVES.forEach(function (k) { var v = le(k); if (v !== null) poe(gav(id0, k), v); });
+    if (poeLista([{ id: id0, nome: 'Meu jogo' }])) poe('m27n_ultimo', id0);
+  }
+  function quando(t) {
+    if (!t) return ''; var d = new Date(t), h = new Date(), o = new Date(Date.now() - 864e5), hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === h.toDateString() ? 'hoje às ' + hm : d.toDateString() === o.toDateString() ? 'ontem às ' + hm : d.toLocaleDateString('pt-BR') + ' às ' + hm;
+  }
+  function estado(id) { var e = jsn(le(gav(id, 'mococity2027'))); return e && NOMES[e.mundo] ? e : null; }
+  function resumo(id) {
+    var e = estado(id), c = jsn(le(gav(id, 'mc_casos_v1'))) || {}, n = Array.isArray(c.feitos) ? c.feitos.length : 0;
+    return (e ? NOMES[e.mundo] + ' · R$ ' + Math.round(e.din || 0).toLocaleString('pt-BR') + ' · ' : '') + n + ' de 24 casos' + (c.ativo ? ' (1 em andamento)' : '') + (e && e.quando ? '\nSalvo ' + quando(e.quando) : '');
+  }
+  function abrir(mundo) {
+    $('onde').textContent = NOMES[mundo]; $('aviso').textContent = 'Ligando este jogo…';
+    $('passa').classList.remove('fora'); $('menu').classList.add('fora'); $('menu').inert = true;
+    // O jogo anterior sai da página: memória e placa de vídeo ficam livres antes do próximo.
+    fechaQuadro();
+    setTimeout(function () {
+      quadro = document.createElement('iframe'); quadro.title = 'Mococity 2027 — ' + NOMES[mundo];
+      quadro.allow = 'autoplay; fullscreen; gamepad; clipboard-write'; quadro.src = 'jogo.html?mundo=' + mundo + '&graf=' + graf() + '&j=' + atual;
+      document.body.insertBefore(quadro, document.body.firstChild);
+      clearTimeout(vigia); vigia = setTimeout(function () { $('aviso').textContent = 'Ainda carregando. Em computador mais simples pode levar cerca de um minuto…'; }, 20000);
+    }, 120);
+    document.title = NOMES[mundo] + ' · Mococity 2027';
+  }
+  function fechaQuadro() { if (quadro) { quadro.src = 'about:blank'; quadro.remove(); quadro = null; } }
+  function jogar(id) {
+    atual = id; poe('m27n_ultimo', id); var e = estado(id);
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (_) {}   // pede ao navegador para não limpar o jogo salvo
+    abrir(e ? e.mundo : 'mococa');
+  }
+  function desenha() {
+    var u = le('m27n_ultimo'), l = lista().sort(function (a, b) { var x = estado(a.id), y = estado(b.id); return (b.id === u) - (a.id === u) || ((y && y.quando) || 0) - ((x && x.quando) || 0); }), ul = $('jogs');
+    ul.textContent = ''; ul.hidden = !l.length;
+    l.forEach(function (j) {
+      var li = document.createElement('li'), q = document.createElement('div'), b = document.createElement('b'); q.className = 'q'; b.textContent = j.nome; q.appendChild(b);
+      resumo(j.id).split('\n').forEach(function (t) { var s = document.createElement('small'); s.textContent = t; q.appendChild(s); });
+      var c = document.createElement('button'); c.textContent = estado(j.id) ? 'Continuar' : 'Jogar'; c.setAttribute('aria-label', c.textContent + ': ' + j.nome); c.onclick = function () { jogar(j.id); };
+      var m = document.createElement('button'); m.className = 'mais'; m.textContent = 'Opções'; m.setAttribute('aria-label', 'Opções de ' + j.nome); m.onclick = function () { opcoes(j); };
+      li.appendChild(q); li.appendChild(c); li.appendChild(m); ul.appendChild(li);
+    });
+    $('novo').textContent = l.length ? 'Novo jogador' : 'Jogar'; $('novo').className = l.length ? 'leve' : '';
+  }
+  addEventListener('message', function (e) {
+    var d = e.data || {}; if (e.origin !== location.origin || !quadro || e.source !== quadro.contentWindow) return;
+    if (d.mc27 === 'ir' && NOMES[d.para]) abrir(d.para);
+    if (d.mc27 === 'menu') { fechaQuadro(); clearTimeout(vigia); $('passa').classList.add('fora'); $('menu').classList.remove('fora'); $('menu').inert = false; document.title = 'Mococity 2027'; desenha(); }
+    if (d.mc27 === 'pronto') { clearTimeout(vigia); $('passa').classList.add('fora'); quadro.focus(); try { quadro.contentWindow.focus(); } catch (_) {} }
+  });
+  document.querySelectorAll('[data-fecha]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
+  // ----- novo jogador e trocar nome -----
+  function pedeNome(titulo, botao, valor, fim) { $('dNome').querySelector('h2').textContent = titulo; $('nomeOk').textContent = botao; $('nome').value = valor; $('nomeErro').textContent = ''; cenc = fim; $('dNome').showModal(); $('nome').select(); }
+  $('dNome').querySelector('form').onsubmit = function (e) {
+    e.preventDefault(); var n = $('nome').value.trim().replace(/\s+/g, ' ').slice(0, 24); if (!n) { $('nomeErro').textContent = 'Escreva um nome ou apelido.'; return; }
+    var r = cenc(n); if (r) { $('nomeErro').textContent = r; return; } $('dNome').close();
+  };
+  function repetido(n, id) { return lista().some(function (j) { return j.id !== id && j.nome.toLowerCase() === n.toLowerCase(); }); }
+  $('novo').onclick = function () {
+    pedeNome('Quem vai jogar?', 'Começar', '', function (n) {
+      if (repetido(n)) return 'Já existe um jogo com esse nome. Escolha outro, ou clique em Continuar nele.';
+      var l = lista(), j = { id: novoId(), nome: n }; l.push(j); poeLista(l); jogar(j.id);
+    });
+  };
+  // ----- opções de um jogo salvo -----
+  function opcoes(j) { sel = j; $('opNome').textContent = j.nome; $('opAviso').textContent = 'O código e o arquivo servem para continuar este jogo em outro computador.'; $('dOp').showModal(); }
+  function codigo(j) {
+    var o = { v: 1, nome: j.nome, d: {} }; CHAVES.forEach(function (k) { var v = le(gav(j.id, k)); if (v !== null) o.d[k] = jsn(v); });
+    var b = new TextEncoder().encode(JSON.stringify(o)), t = ''; for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]); return 'MC27.' + btoa(t);
+  }
+  $('opArq').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([codigo(sel)], { type: 'text/plain' })); a.download = 'Mococity ' + sel.nome.replace(/[^\p{L}\p{N} _-]/gu, '') + '.mococity'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); $('opAviso').textContent = 'Arquivo baixado. No outro computador, clique em Trazer jogo salvo.'; };
+  $('opCod').onclick = function () { var c = codigo(sel), ok = function () { $('opAviso').textContent = 'Código copiado. No outro computador, clique em Trazer jogo salvo e cole.'; }, nao = function () { $('opAviso').textContent = 'O navegador não deixou copiar. Use o botão de baixar o arquivo.'; }; try { navigator.clipboard.writeText(c).then(ok, nao); } catch (_) { nao(); } };
+  $('opCasa').onclick = function () { var e = estado(sel.id); if (e) { e.mundo = 'mococa'; ['x', 'y', 'z', 'carro', 'ult', 'gps'].forEach(function (k) { delete e[k]; }); poe(gav(sel.id, 'mococity2027'), JSON.stringify(e)); } $('opAviso').textContent = 'Pronto: ' + sel.nome + ' vai começar em casa, com o mesmo dinheiro e os mesmos casos.'; desenha(); };
+  $('opRen').onclick = function () { var j = sel; $('dOp').close(); pedeNome('Trocar o nome', 'Guardar nome', j.nome, function (n) { if (repetido(n, j.id)) return 'Já existe um jogo com esse nome.'; poeLista(lista().map(function (x) { return x.id === j.id ? { id: x.id, nome: n } : x; })); desenha(); }); };
+  $('opDel').onclick = function () { if (!confirm('Apagar o jogo de ' + sel.nome + '? Não dá para desfazer.')) return; CHAVES.forEach(function (k) { tira(gav(sel.id, k)); }); poeLista(lista().filter(function (x) { return x.id !== sel.id; })); $('dOp').close(); desenha(); };
+  // ----- trazer de outro computador (o código vem de fora: só entram as chaves conhecidas e texto sem marcação) -----
+  function limpo(v, n) {
+    if (typeof v === 'string') return v.slice(0, 2000).replace(/<(?!\/?b>)/gi, '‹').replace(/"/g, '”'); if (typeof v === 'number') return isFinite(v) ? v : 0; if (typeof v === 'boolean' || v === null) return v; if (n > 6 || typeof v !== 'object') return null;
+    if (Array.isArray(v)) return v.slice(0, 500).map(function (x) { return limpo(x, n + 1); });
+    var o = {}; Object.keys(v).slice(0, 200).forEach(function (k) { if (/^[\w]{1,40}$/.test(k) && k !== '__proto__') o[k] = limpo(v[k], n + 1); }); return o;
+  }
+  function traz(t) {
+    t = String(t || '').replace(/\s+/g, ''); if (t.slice(0, 5) !== 'MC27.' || t.length > 400000) return null;
+    try { var s = atob(t.slice(5)), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); var o = JSON.parse(new TextDecoder().decode(b)); if (!o || !o.d || typeof o.d !== 'object') return null; var e = o.d.mococity2027; if (e && !NOMES[e.mundo]) return null; return o; } catch (_) { return null; }
+  }
+  $('trazer').onclick = function () { $('trazCod').value = ''; $('trazArq').value = ''; $('trazErro').textContent = ''; $('dTraz').showModal(); };
+  $('trazArq').onchange = function () { var f = this.files[0]; if (f && f.size < 500000) f.text().then(function (t) { $('trazCod').value = t; }); };
+  $('trazOk').onclick = function () {
+    var o = traz($('trazCod').value); if (!o) { $('trazErro').textContent = 'Este código não está completo. Copie de novo ou use o arquivo.'; return; }
+    var base = String(o.nome || 'Jogador').replace(/[<>]/g, '').slice(0, 20), n = base, i = 2; while (repetido(n)) n = base + ' ' + i++;
+    var id = novoId(), ok = true; CHAVES.forEach(function (k) { if (k in o.d && o.d[k] !== null) ok = poe(gav(id, k), JSON.stringify(limpo(o.d[k], 0))) && ok; });
+    if (!ok) { $('trazErro').textContent = 'Este navegador não deixou guardar o jogo.'; return; }
+    var l = lista(); l.push({ id: id, nome: n }); poeLista(l); poe('m27n_ultimo', id); $('dTraz').close(); desenha();
+  };
+  $('graf').value = graf(); $('graf').onchange = function () { graf(this.value); };
+  if (!poe('m27n_teste', '1')) { $('guarda').className = 'guarda ruim'; $('guarda').textContent = '⚠️ Este navegador não está deixando salvar (janela anônima ou bloqueio). Você pode jogar, mas o jogo não vai ficar guardado.'; } else tira('m27n_teste');
+  desenha();
+})();
+</script>
+
+</body>
+</html>
